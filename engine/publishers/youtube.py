@@ -34,12 +34,15 @@ def _call(http, method: str, url: str, *, creates_post: bool, step: str, **kw):
                            retryable=retryable) from None
 
 
-def publish(video: Path, caption: str, app: dict, *, http=requests, **_) -> Published:
+def access_token(app: dict, *, http=requests) -> str:
     y = app["youtube"]
-    tok = _call(http, "POST", TOKEN_URL, creates_post=False, step="yt token",
-                data={"client_id": secret(y["client_id_secret"]), "client_secret": secret(y["client_secret_secret"]),
-                      "refresh_token": secret(y["refresh_token_secret"]), "grant_type": "refresh_token"}).json()
-    auth = {"Authorization": f"Bearer {tok['access_token']}"}
+    return _call(http, "POST", TOKEN_URL, creates_post=False, step="yt token",
+                 data={"client_id": secret(y["client_id_secret"]), "client_secret": secret(y["client_secret_secret"]),
+                       "refresh_token": secret(y["refresh_token_secret"]), "grant_type": "refresh_token"}).json()["access_token"]
+
+
+def publish(video: Path, caption: str, app: dict, *, http=requests, **_) -> Published:
+    auth = {"Authorization": f"Bearer {access_token(app, http=http)}"}
     data = Path(video).read_bytes()
     body = {"snippet": {"title": title_of(caption), "description": caption, "categoryId": "22"},
             # clip remixes use AI-generated realistic people: YouTube wants that disclosed
