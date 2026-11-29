@@ -1,0 +1,52 @@
+"""Learn from our own results: measure each published Short once at 3+ days old, keep the numbers in
+state/<app>/stats.jsonl (never in the ledger)."""
+from datetime import datetime
+from pathlib import Path
+
+from engine.analytics import fetch_stats
+from engine.ledger import append, read
+
+MIN_AGE_DAYS, GIVE_UP_DAYS = 3, 7  # analytics lags a few days; after 7 a video still missing is recorded as zero
+ZERO = {"views": 0, "avp": 0.0, "likes": 0, "shares": 0, "subs": 0}
+
+
+def stats_path(root: Path, slug: str) -> Path:
+    return Path(root) / "state" / slug / "stats.jsonl"
+
+
+def read_stats(root: Path, slug: str) -> list[dict]:
+    """One entry per post_id (the first line wins: union merges can duplicate lines)."""
+    seen, out = set(), []
+    for s in read(stats_path(root, slug)):
+        if s.get("post_id") not in seen:
+            seen.add(s.get("post_id"))
+            out.append(s)
+    return out
+
+
+def measure(root: Path, app: dict, now: datetime, *, fetch=fetch_stats) -> list[dict]:
+    slug = app["slug"]
+    done = {s.get("post_id") for s in read_stats(root, slug)}
+    pending = {}
+    for e in read(Path(root) / "state" / slug / "ledger.jsonl"):
+        if e.get("event") == "published" and e.get("platform") == "youtube" and e.get("post_id") not in done:
+            age = (now - datetime.fromisoformat(e["ts"])).days
+            if age >= MIN_AGE_DAYS:
+                pending[str(e["post_id"])] = (e, age)
+    if not pending:
+        return []
+    start = min(datetime.fromisoformat(e["ts"]) for e, _ in pending.values()).date()
+    got = fetch(app, list(pending), start, now.date())  # raises AnalyticsError: nothing is written
+    new = []
+    for vid, (e, age) in pending.items():
+        if vid not in got and age < GIVE_UP_DAYS:
+            continue  # not in the report yet: try again next run
+        st = got.get(vid, ZERO)
+        line = {"ts": now.isoformat(), "slot_id": e.get("slot_id"), "post_id": vid, "recipe": e.get("recipe"),
+                "combo": e.get("combo"), "hook": e.get("hook", ""), "caption_text": e.get("caption_text", ""),
+                "age_days": age, **st, "score": round(st["views"] * st["avp"] / 100, 2)}
+        if vid not in got:
+            line["missing"] = True
+        append(stats_path(root, slug), line)
+        new.append(line)
+    return new
