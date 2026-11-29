@@ -2,6 +2,7 @@
 
   python -m engine.main run [--now ISO]     post every due slot (DRY_RUN=1 unless DRY_RUN=0)
   python -m engine.main report [--day ISO]  send the daily Telegram summary
+  python -m engine.main learn               measure 3+ day old Shorts, maybe write a lesson
   python -m engine.main check-app <name> [--preview N]
 
 Safety rules (do not reorder): the `publishing` line is on disk before any network call; a stale
@@ -218,6 +219,7 @@ def main(argv=None) -> int:
     r.add_argument("--now")
     rep = sub.add_parser("report")
     rep.add_argument("--day")
+    sub.add_parser("learn")
     ca = sub.add_parser("check-app")
     ca.add_argument("name")
     ca.add_argument("--preview", type=int, default=0)
@@ -234,6 +236,8 @@ def main(argv=None) -> int:
     if a.cmd == "report":
         from engine import report
         return report.main(ROOT, a.day)
+    if a.cmd == "learn":
+        return learn.main(ROOT, datetime.now(timezone.utc))
     if a.cmd == "check-app":
         from engine import checkapp
         return checkapp.main(ROOT, a.name, a.preview)

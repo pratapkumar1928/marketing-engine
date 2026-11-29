@@ -5,7 +5,7 @@ Publishing: **YouTube Shorts + TikTok inbox drafts** for now. Meta disabled the 
 recreate it; the instagram/facebook publishers stay but are off.
 Spec: `docs/superpowers/specs/2026-11-24-marketing-engine-design.md`. Plan 1 (core):
 `docs/superpowers/plans/2026-11-24-marketing-engine-core.md`. Plans 2 (trend research → recipes) and
-3 (YouTube + TikTok + audits) are not built yet.
+3 (YouTube + TikTok + audits) are not built yet. Analytics loop: `docs/superpowers/plans/2026-11-29-analytics-loop.md` (built).
 
 ## Rules that are easy to break
 - **The `publishing` ledger line is written (fsync'd) before any post-creating network call.** Never reorder it.
@@ -54,6 +54,13 @@ Spec: `docs/superpowers/specs/2026-11-24-marketing-engine-design.md`. Plan 1 (co
   `state/<app>/tiktok_token.enc` (key: `TIKTOK_TOKEN_KEY` secret), not in a GitHub secret. Refresh only near
   expiry; save to disk and push (`gitsync`) **before** using the new token. Never refresh from a local run.
   First token / re-auth: `tools/tiktok_auth.py <app>`.
+- **Analytics loop** (`engine/learn.py`, `run.yml` step "Learn from analytics", `continue-on-error`): each published
+  YouTube Short is measured once at ≥ 3 days (YouTube Analytics API, scope `yt-analytics.readonly`; still missing
+  at 7 days = recorded as zeros). Numbers live in `state/<app>/stats.jsonl` (union merge), **never in the ledger**.
+  Score = views × avg % watched. The planner multiplies recipe weights by a factor clamped to 0.5–2.0, only once
+  there are ≥ 5 measured videos and ≥ 3 for that recipe. Every 5 measurements Gemini writes one lesson
+  (≤ 160 chars) to `state/<app>/lessons.jsonl`; the newest 8 go into the copywriter prompt as **style guidance,
+  never facts** (the claim checker is unchanged). TikTok isn't measured (inbox drafts have no stats).
 - GSAP comes from jsDelivr with an SRI hash in `renderer/base.html.tpl`; bumping GSAP means recomputing it.
 - The renderer retries once with `--experimental-fast-capture=false` (known HyperFrames + system Chrome fix).
 - GitHub disables scheduled workflows in public repos after 60 days without activity. The bot's ledger

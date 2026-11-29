@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 from engine import copywriter
-from engine.analytics import fetch_stats
+from engine.analytics import AnalyticsError, fetch_stats
 from engine.ledger import append, read
 
 MIN_AGE_DAYS, GIVE_UP_DAYS = 3, 7  # analytics lags a few days; after 7 a video still missing is recorded as zero
@@ -91,3 +91,25 @@ def maybe_lesson(root: Path, app: dict, now: datetime, llm) -> str | None:
         return None
     append(lessons_path(root, slug), {"ts": now.isoformat(), "text": text, "based_on": len(stats)})
     return text
+
+
+def main(root: Path, now: datetime, llm=None) -> int:
+    """Measure + maybe a lesson, per app with YouTube set up. Never fails the job: errors are logged per app."""
+    import logging
+
+    from engine.config import list_apps, load_app, load_config
+    log = logging.getLogger("engine.learn")
+    if llm is None:
+        from engine import llm as llm_slot
+        llm = llm_slot.get(load_config(root)["llm"])
+    for slug in list_apps(root):
+        try:
+            app = load_app(root, slug)
+            if "youtube" not in app:
+                continue
+            new = measure(root, app, now)
+            lesson = maybe_lesson(root, app, now, llm)
+            log.info("%s: %d measured%s", slug, len(new), f", lesson: {lesson}" if lesson else "")
+        except Exception as e:  # noqa: BLE001 - analytics must never block anything; no message (may hold tokens)
+            log.error("%s: learn failed: %s", slug, str(e) if isinstance(e, AnalyticsError) else type(e).__name__)
+    return 0

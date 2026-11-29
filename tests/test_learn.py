@@ -134,3 +134,24 @@ def test_bad_lesson_not_saved(tmp_path, app, bad):
     add_stats(tmp_path, 5)
     assert learn.maybe_lesson(tmp_path, app, NOW, LessonLLM(bad)) is None
     assert not learn.lessons_path(tmp_path, "a").exists()
+
+
+def test_learn_main_survives_app_error(tmp_path, monkeypatch):
+    for name in ("a", "b"):
+        d = tmp_path / "apps" / name
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "app.yaml").write_text("name: X\nyoutube: {}\n")
+    (tmp_path / "apps" / "c").mkdir()
+    (tmp_path / "apps" / "c" / "app.yaml").write_text("name: no youtube\n")
+    seen = []
+
+    def fake_measure(root, app, now, **kw):
+        seen.append(app["slug"])
+        if app["slug"] == "a":
+            raise AnalyticsError("analytics: HTTPError 403")
+        return []
+
+    monkeypatch.setattr(learn, "measure", fake_measure)
+    monkeypatch.setattr(learn, "maybe_lesson", lambda *a, **k: None)
+    assert learn.main(tmp_path, NOW, llm=lambda p, s: {}) == 0
+    assert seen == ["a", "b"]

@@ -1,4 +1,5 @@
 """Pick a recipe and a content item for one slot."""
+import math
 import random
 from datetime import datetime, timedelta
 
@@ -13,14 +14,22 @@ def _planned(events: list[dict], app: str) -> list[dict]:
 def recipe_factors(stats: list[dict], min_total: int = 5, min_each: int = 3) -> dict[str, float]:
     """Weight multiplier per recipe: its mean score over the overall mean, clamped to [0.5, 2.0].
     Too little data (or all zeros) -> {} so the planner behaves exactly as without analytics."""
-    if len(stats) < min_total:
+    scored = []
+    for s in stats:  # a malformed line must never stop posting: skip it
+        try:
+            v = float(s.get("score") or 0)
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if math.isfinite(v) and v >= 0:
+            scored.append((str(s.get("recipe")), v))
+    if len(scored) < min_total:
         return {}
-    mean = sum(float(s.get("score") or 0) for s in stats) / len(stats)
+    mean = sum(v for _, v in scored) / len(scored)
     if mean <= 0:
         return {}
     by: dict[str, list[float]] = {}
-    for s in stats:
-        by.setdefault(str(s.get("recipe")), []).append(float(s.get("score") or 0))
+    for r, v in scored:
+        by.setdefault(r, []).append(v)
     return {r: min(2.0, max(0.5, sum(v) / len(v) / mean)) for r, v in by.items() if len(v) >= min_each}
 
 

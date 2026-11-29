@@ -56,6 +56,11 @@ jobs:
           LEDGER_PUSH: "1"  # each `publishing` line is pushed before its post; a failed push skips the post
           LEDGER_BRANCH: ${{ github.ref_name }}
         run: python -m engine.main run ${NOW:+--now "$NOW"}
+      - name: Learn from analytics
+        continue-on-error: true  # analytics must never block posting
+        env:
+          ENGINE_SECRETS: ${{ toJSON(secrets) }}
+        run: python -m engine.main learn
       # A manual test run (pretend time, or forcing dry-run while live) must not mark real slots as used.
       # Real posts are always recorded: `--now` runs never post, and dry_run=0 dispatches do commit.
       - name: Commit ledger

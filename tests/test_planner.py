@@ -103,3 +103,10 @@ def test_unknown_recipe_in_stats_ignored(tmp_path):
     app = mk_app(tmp_path)
     stats = st("gone", 500, 3) + st("r1", 100, 3)
     assert plan_slot(SLOT, app, [R1, R2], [], random.Random(0), stats=stats).recipe_id in ("r1", "r2")
+
+
+def test_malformed_stats_lines_skipped():
+    from engine.planner import recipe_factors
+    junk = ["x", {"recipe": "r1", "score": "abc"}, {"recipe": "r1", "score": float("nan")},
+            {"recipe": "r2", "score": float("inf")}, {"recipe": "r1", "score": [1]}]
+    assert recipe_factors(junk + st("r1", 300, 3) + st("r2", 100, 3)) == {"r1": 1.5, "r2": 0.5}
