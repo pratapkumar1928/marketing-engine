@@ -1,0 +1,164 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from engine import learn
+from engine.analytics import AnalyticsError
+from engine.ledger import append
+
+NOW = datetime(2026, 12, 20, 15, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def app(tmp_path):
+    d = tmp_path / "apps" / "a"
+    d.mkdir(parents=True)
+    return {"slug": "a", "dir": d, "youtube": {}}
+
+
+def post(root, vid, days_ago, platform="youtube", **extra):
+    ts = (NOW - timedelta(days=days_ago)).isoformat()
+    append(root / "state" / "a" / "ledger.jsonl",
+           {"ts": ts, "app": "a", "slot_id": f"s-{vid}", "platform": platform, "recipe": "r1", "combo": f"r1:{vid}",
+            "caption_text": f"cap {vid}", "hook": f"hook {vid}", "event": "published", "post_id": vid, **extra})
+
+
+class Fetch:
+    def __init__(self, result=None, error=None):
+        self.result, self.error, self.calls = result or {}, error, []
+
+    def __call__(self, app, ids, start, end):
+        self.calls.append((list(ids), start, end))
+        if self.error:
+            raise self.error
+        return {i: s for i, s in self.result.items() if i in ids}
+
+
+STATS = {"views": 200, "avp": 50.0, "likes": 4, "shares": 1, "subs": 2}
+
+
+def test_measures_only_youtube_published_3_days_old(tmp_path, app):
+    post(tmp_path, "young", 2)
+    post(tmp_path, "old", 4)
+    post(tmp_path, "tt", 5, platform="tiktok")
+    f = Fetch({"old": STATS, "young": STATS, "tt": STATS})
+    new = learn.measure(tmp_path, app, NOW, fetch=f)
+    assert f.calls[0][0] == ["old"]
+    assert [s["post_id"] for s in new] == ["old"]
+    s = learn.read_stats(tmp_path, "a")[0]
+    assert s["score"] == 100.0 and s["hook"] == "hook old" and s["recipe"] == "r1" and s["age_days"] == 4
+
+
+def test_already_measured_not_refetched(tmp_path, app):
+    post(tmp_path, "old", 4)
+    learn.measure(tmp_path, app, NOW, fetch=Fetch({"old": STATS}))
+    f = Fetch({"old": STATS})
+    assert learn.measure(tmp_path, app, NOW, fetch=f) == [] and f.calls == []
+    assert len(learn.read_stats(tmp_path, "a")) == 1
+
+
+def test_missing_video_retried_before_7_days(tmp_path, app):
+    post(tmp_path, "lag", 5)
+    assert learn.measure(tmp_path, app, NOW, fetch=Fetch({})) == []
+    assert learn.read_stats(tmp_path, "a") == []
+
+
+def test_missing_video_zero_after_7_days(tmp_path, app):
+    post(tmp_path, "gone", 8)
+    learn.measure(tmp_path, app, NOW, fetch=Fetch({}))
+    s = learn.read_stats(tmp_path, "a")[0]
+    assert s["missing"] is True and s["views"] == 0 and s["score"] == 0
+
+
+def test_fetch_error_writes_nothing(tmp_path, app):
+    post(tmp_path, "old", 4)
+    with pytest.raises(AnalyticsError):
+        learn.measure(tmp_path, app, NOW, fetch=Fetch(error=AnalyticsError("analytics: HTTPError 403")))
+    assert not learn.stats_path(tmp_path, "a").exists()
+
+
+def test_duplicate_stats_lines_count_once(tmp_path, app):
+    line = {"ts": NOW.isoformat(), "post_id": "x", "score": 1}
+    append(learn.stats_path(tmp_path, "a"), line)
+    append(learn.stats_path(tmp_path, "a"), {**line, "score": 9})
+    assert learn.read_stats(tmp_path, "a") == [line]
+
+
+def test_old_events_without_hook(tmp_path, app):
+    append(tmp_path / "state" / "a" / "ledger.jsonl",
+           {"ts": (NOW - timedelta(days=4)).isoformat(), "slot_id": "s", "platform": "youtube", "recipe": "r1",
+            "combo": "r1:x", "event": "published", "post_id": "x"})
+    learn.measure(tmp_path, app, NOW, fetch=Fetch({"x": STATS}))
+    assert learn.read_stats(tmp_path, "a")[0]["hook"] == ""
+
+
+class LessonLLM:
+    def __init__(self, *replies):
+        self.replies, self.prompts = list(replies), []
+
+    def __call__(self, prompt, schema):
+        self.prompts.append(prompt)
+        return {"lesson": self.replies.pop(0)}
+
+
+def add_stats(root, n, start=0):
+    for i in range(start, start + n):
+        append(learn.stats_path(root, "a"), {"ts": NOW.isoformat(), "post_id": f"p{i}", "recipe": "r1",
+                                              "hook": f"hook{i}", "caption_text": f"cap{i}", "score": i * 10})
+
+
+def test_lesson_written_every_5_measurements(tmp_path, app):
+    add_stats(tmp_path, 4)
+    llm = LessonLLM("Question hooks beat list hooks", "Short hooks win")
+    assert learn.maybe_lesson(tmp_path, app, NOW, llm) is None and llm.prompts == []
+    add_stats(tmp_path, 1, start=4)
+    assert learn.maybe_lesson(tmp_path, app, NOW, llm) == "Question hooks beat list hooks"
+    assert learn.maybe_lesson(tmp_path, app, NOW, llm) is None and len(llm.prompts) == 1
+    saved = learn.read(learn.lessons_path(tmp_path, "a"))
+    assert [(x["text"], x["based_on"]) for x in saved] == [("Question hooks beat list hooks", 5)]
+
+
+def test_lesson_prompt_has_best_and_worst(tmp_path, app):
+    add_stats(tmp_path, 25)  # newest 20 = p5..p24
+    append(learn.lessons_path(tmp_path, "a"), {"text": "old lesson", "based_on": 20})
+    llm = LessonLLM("Shorter hooks keep viewers")
+    learn.maybe_lesson(tmp_path, app, NOW, llm)
+    p = llm.prompts[0]
+    for i in (24, 23, 22, 5, 6, 7):
+        assert f"hook{i} " in p or f"hook{i}<" in p or f"hook{i} /" in p
+    assert "hook4 " not in p and "hook12 " not in p and "old lesson" in p
+
+
+@pytest.mark.parametrize("bad", ["## Rule", "a <b> c", "x" * 161, "line1\nline2", "Short hооks win", "  "])
+def test_bad_lesson_not_saved(tmp_path, app, bad):
+    add_stats(tmp_path, 5)
+    assert learn.maybe_lesson(tmp_path, app, NOW, LessonLLM(bad)) is None
+    assert not learn.lessons_path(tmp_path, "a").exists()
+
+
+def test_learn_main_survives_app_error(tmp_path, monkeypatch):
+    for name in ("a", "b"):
+        d = tmp_path / "apps" / name
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "app.yaml").write_text("name: X\nyoutube: {}\n")
+    (tmp_path / "apps" / "c").mkdir()
+    (tmp_path / "apps" / "c" / "app.yaml").write_text("name: no youtube\n")
+    seen = []
+
+    def fake_measure(root, app, now, **kw):
+        seen.append(app["slug"])
+        if app["slug"] == "a":
+            raise AnalyticsError("analytics: HTTPError 403")
+        return []
+
+    monkeypatch.setattr(learn, "measure", fake_measure)
+    monkeypatch.setattr(learn, "maybe_lesson", lambda *a, **k: None)
+    assert learn.main(tmp_path, NOW, llm=lambda p, s: {}) == 0
+    assert seen == ["a", "b"]
+
+
+def test_non_object_stats_lines_ignored(tmp_path, app):
+    p = learn.stats_path(tmp_path, "a")
+    p.parent.mkdir(parents=True)
+    p.write_text('[]\n"x"\n7\n{"post_id": "ok", "score": 1}\n', encoding="utf-8")
+    assert learn.read_stats(tmp_path, "a") == [{"post_id": "ok", "score": 1}]

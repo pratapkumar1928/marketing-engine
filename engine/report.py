@@ -21,6 +21,20 @@ def _on_day(e, day: date) -> bool:
         return False
 
 
+def _local_day(e) -> date:
+    try:
+        return datetime.fromisoformat(e["ts"]).astimezone(TZ).date()
+    except (KeyError, TypeError, ValueError):
+        return date.min
+
+
+def _score(s) -> float:
+    try:
+        return float(s.get("score") or 0)
+    except (TypeError, ValueError):
+        return -1.0  # a malformed line never wins and never breaks the report
+
+
 def build_report(per_app: dict[str, dict], day: date) -> str:
     """per_app: {slug: {"events": [...], "paused": {platform, ...}}}
 
@@ -47,6 +61,12 @@ def build_report(per_app: dict[str, dict], day: date) -> str:
             bits = [f"{posted[p]} posted"] if posted[p] else []
             bits += [f"{dry[p]} dry-run"] if dry[p] else []
             section.insert(0, f"  {p}: {', '.join(bits)}")
+        week = [s for s in data.get("stats", []) if isinstance(s, dict)
+                and day - timedelta(days=6) <= _local_day(s) <= day]
+        if week:
+            b = max(week, key=_score)
+            section.append(f"  best this week: https://www.youtube.com/shorts/{b.get('post_id')} "
+                           f"({b.get('views', 0)} views, {b.get('avp', 0)}% watched)")
         lines += [f"\n{slug}"] + (section or ["  nothing today"])
         links += [f"  + {slug} {e.get('platform', '?')} {e.get('url', '')}" for e in today if e.get("event") == "published"]
     text = "\n".join(lines)
@@ -84,13 +104,15 @@ def default_day(now: datetime) -> date:
 
 
 def main(root, day_iso: str | None) -> int:
+    from engine import learn
     from engine.main import ledger_path, paused_platforms
     day = date.fromisoformat(day_iso) if day_iso else default_day(datetime.now(TZ))
     per_app = {}
     for slug in list_apps(root):
         app = load_app(root, slug)
         events = read(ledger_path(root, slug))
-        per_app[slug] = {"events": events, "paused": paused_platforms(app, events)}
+        per_app[slug] = {"events": events, "paused": paused_platforms(app, events),
+                         "stats": learn.read_stats(root, slug)}
     text = build_report(per_app, day)
     print(text)
     send(text)

@@ -63,3 +63,50 @@ def test_deterministic_with_seeded_rng(tmp_path):
     a = plan_slot(SLOT, app, [R1, R2], [], random.Random(42))
     b = plan_slot(SLOT, app, [R1, R2], [], random.Random(42))
     assert (a.recipe_id, a.content_id) == (b.recipe_id, b.content_id)
+
+
+def st(recipe, score, n):
+    return [{"post_id": f"{recipe}{score}{i}", "recipe": recipe, "score": score} for i in range(n)]
+
+
+def test_no_bias_below_min_samples(tmp_path):
+    from engine.planner import recipe_factors
+    app = mk_app(tmp_path)
+    stats = st("r1", 1000, 2) + st("r2", 0, 2)
+    assert recipe_factors(stats) == {}
+    for seed in range(20):
+        a = plan_slot(SLOT, app, [R1, R2], [], random.Random(seed))
+        b = plan_slot(SLOT, app, [R1, R2], [], random.Random(seed), stats=stats)
+        assert (a.recipe_id, a.content_id) == (b.recipe_id, b.content_id)
+
+
+def test_factor_is_ratio_to_mean_and_clamped():
+    from engine.planner import recipe_factors
+    assert recipe_factors(st("r1", 300, 3) + st("r2", 100, 3)) == {"r1": 1.5, "r2": 0.5}
+    assert recipe_factors(st("r1", 1000, 3) + st("r2", 0, 3)) == {"r1": 2.0, "r2": 0.5}
+    assert recipe_factors(st("r1", 900, 3) + st("r2", 100, 3) + st("r3", 50, 2)) == {"r1": 2.0, "r2": 0.5}
+
+
+def test_all_zero_scores_no_bias():
+    from engine.planner import recipe_factors
+    assert recipe_factors(st("r1", 0, 3) + st("r2", 0, 3)) == {}
+
+
+def test_bias_shifts_picks(tmp_path):
+    app = mk_app(tmp_path)
+    stats = st("r1", 1000, 3) + st("r2", 0, 3)
+    picks = [plan_slot(SLOT, app, [R1, R2], [], random.Random(s), stats=stats).recipe_id for s in range(400)]
+    assert picks.count("r1") / 400 > 0.7
+
+
+def test_unknown_recipe_in_stats_ignored(tmp_path):
+    app = mk_app(tmp_path)
+    stats = st("gone", 500, 3) + st("r1", 100, 3)
+    assert plan_slot(SLOT, app, [R1, R2], [], random.Random(0), stats=stats).recipe_id in ("r1", "r2")
+
+
+def test_malformed_stats_lines_skipped():
+    from engine.planner import recipe_factors
+    junk = ["x", {"recipe": "r1", "score": "abc"}, {"recipe": "r1", "score": float("nan")},
+            {"recipe": "r2", "score": float("inf")}, {"recipe": "r1", "score": [1]}]
+    assert recipe_factors(junk + st("r1", 300, 3) + st("r2", 100, 3)) == {"r1": 1.5, "r2": 0.5}

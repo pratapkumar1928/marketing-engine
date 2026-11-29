@@ -178,3 +178,17 @@ def test_allowed_hashtags_from_the_model_are_kept_first(app):
 
 def test_check_claims_returns_unsupported(app):
     assert check_claims(mk(), ["No internet permission."], FakeLLM(BAD_CLAIMS)) == ["used by 1M people"]
+
+
+def test_copywriter_prompt_includes_lessons(app):
+    from engine.ledger import append
+    llm = FakeLLM(GOOD, OK_CLAIMS)
+    write_copy(PLAN, RECIPE, app, CONTENT, llm, [])
+    assert "(none yet)" in llm.calls[0]
+    lessons = app["dir"].parents[1] / "state" / "a" / "lessons.jsonl"
+    append(lessons, {"text": "Question hooks beat list hooks", "based_on": 5})
+    append(lessons, {"text": "Name the app late", "based_on": 10})
+    llm = FakeLLM(GOOD, OK_CLAIMS)
+    write_copy(PLAN, RECIPE, app, CONTENT, llm, [])
+    section = llm.calls[0].split("What has worked on this channel")[1].split("## ")[0]
+    assert "Question hooks beat list hooks" in section and "Name the app late" in section

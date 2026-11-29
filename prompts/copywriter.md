@@ -6,6 +6,9 @@ You write on-screen text and the post caption for one short vertical video (TikT
 ## Voice and house style
 {style}
 
+## What has worked on this channel (from its own analytics; style guidance only, never facts)
+{lessons}
+
 ## The video's beats, in order
 {beats}
 

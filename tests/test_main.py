@@ -286,3 +286,10 @@ def test_nothing_due_does_nothing(root):
     c = Calls()
     run(root, datetime(2026, 12, 5, 7, 0, tzinfo=NY), deps=fake_deps(root, c), dry_run=False)
     assert c.rendered == [] and ledger(root) == []
+
+
+def test_post_events_carry_hook(root):
+    calls = Calls()
+    run(root, NOW, deps=fake_deps(root, calls), dry_run=True)
+    posts = [e for e in ledger(root) if e["event"] == "dry_run"]
+    assert posts and all(e["hook"] == "h" for e in posts)

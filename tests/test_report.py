@@ -99,3 +99,19 @@ def test_send_error_hides_token():
     with pytest.raises(RuntimeError) as e:
         send("x", http=FakeHTTP(exc=requests.ConnectionError(f"https://api.telegram.org/bot{TOKEN}/sendMessage")))
     assert TOKEN not in str(e.value) and e.value.__suppress_context__
+
+
+def stat(vid, score, ts="2026-12-04T15:00:00+00:00"):
+    return {"ts": ts, "post_id": vid, "views": 300, "avp": 41.5, "score": score}
+
+
+def test_report_best_this_week():
+    stats = [stat("aaa", 50), stat("bbb", 90), stat("old", 999, ts="2026-11-20T15:00:00+00:00"), stat("junk", "abc"), "x"]
+    text = build_report({"a": {"events": [ev("dry_run")], "paused": set(), "stats": stats}}, DAY)
+    assert "best this week: https://www.youtube.com/shorts/bbb (300 views, 41.5% watched)" in text
+    assert "old" not in text
+
+
+def test_report_no_stats_no_line():
+    text = build_report({"a": {"events": [ev("dry_run")], "paused": set()}}, DAY)
+    assert "best this week" not in text

@@ -18,6 +18,18 @@ Uploads from an unverified Google project are public (no audit needed). Quota: 1
    warning → **Exchange authorization code for tokens** → copy the **Refresh token**.
 6. The token stops working if it goes 6 months unused, or if you revoke the app. Then redo step 5.
 
+### 1a. Analytics (the engine learns from its own views, ≈5 min)
+The `learn` step reads each Short's stats 3 days after it posts. It needs one more permission:
+1. Same Cloud project → APIs & Services → enable **YouTube Analytics API**.
+2. Google Auth Platform → Data access → add scope `https://www.googleapis.com/auth/yt-analytics.readonly`.
+3. OAuth Playground (as in step 5) with **both** scopes, space-separated:
+   `https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/yt-analytics.readonly`
+   → copy the new refresh token → `gh secret set SCROLLSMACK_YOUTUBE_REFRESH_TOKEN` and paste it.
+   The new token keeps uploading as before.
+
+Until then, each run's "Learn from analytics" step logs `learn failed: analytics: HTTPError 403` and does
+nothing else. Posting is not affected.
+
 ## 1b. TikTok inbox drafts (≈20 min, then one tap per video)
 The engine can't post to TikTok by itself: TikTok only approves fully automatic posting for public apps, not
 for a tool that posts to your own account. So each video arrives as a **draft in your TikTok inbox**, and a
