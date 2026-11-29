@@ -28,7 +28,8 @@ def fetch_stats(app: dict, video_ids: list[str], start: date, end: date, *, http
         for i in range(0, len(video_ids), CHUNK):
             r = http.request("GET", REPORTS_URL, timeout=60, headers=auth, params={
                 "ids": "channel==MINE", "dimensions": "video", "filters": "video==" + ",".join(video_ids[i:i + CHUNK]),
-                "startDate": start.isoformat(), "endDate": end.isoformat(), "metrics": METRICS})
+                "startDate": start.isoformat(), "endDate": end.isoformat(), "metrics": METRICS,
+                "sort": "-views", "maxResults": CHUNK})  # top-videos reports require both
             r.raise_for_status()
             body = r.json()
             names = [h["name"] for h in body.get("columnHeaders", [])]

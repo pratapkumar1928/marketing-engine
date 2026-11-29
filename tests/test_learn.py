@@ -155,3 +155,10 @@ def test_learn_main_survives_app_error(tmp_path, monkeypatch):
     monkeypatch.setattr(learn, "maybe_lesson", lambda *a, **k: None)
     assert learn.main(tmp_path, NOW, llm=lambda p, s: {}) == 0
     assert seen == ["a", "b"]
+
+
+def test_non_object_stats_lines_ignored(tmp_path, app):
+    p = learn.stats_path(tmp_path, "a")
+    p.parent.mkdir(parents=True)
+    p.write_text('[]\n"x"\n7\n{"post_id": "ok", "score": 1}\n', encoding="utf-8")
+    assert learn.read_stats(tmp_path, "a") == [{"post_id": "ok", "score": 1}]

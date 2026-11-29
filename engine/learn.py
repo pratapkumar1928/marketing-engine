@@ -19,7 +19,7 @@ def read_stats(root: Path, slug: str) -> list[dict]:
     """One entry per post_id (the first line wins: union merges can duplicate lines)."""
     seen, out = set(), []
     for s in read(stats_path(root, slug)):
-        if s.get("post_id") not in seen:
+        if isinstance(s, dict) and s.get("post_id") not in seen:
             seen.add(s.get("post_id"))
             out.append(s)
     return out

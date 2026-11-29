@@ -29,7 +29,8 @@ def test_request_shape():
     assert ACCESS not in url and kw["headers"]["Authorization"] == f"Bearer {ACCESS}"
     assert kw["params"] == {"ids": "channel==MINE", "dimensions": "video", "filters": "video==abc,zzz",
                             "startDate": "2026-11-25", "endDate": "2026-11-29",
-                            "metrics": "views,averageViewPercentage,likes,shares,subscribersGained"}
+                            "metrics": "views,averageViewPercentage,likes,shares,subscribersGained",
+                            "sort": "-views", "maxResults": 50}
 
 
 def test_chunks_of_50_ids():
