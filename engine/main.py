@@ -168,7 +168,7 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
         caption = f"{copy.caption}\n\n{' '.join(copywriter._tag(t) for t in copy.hashtags)}"
         for p in plats:
             base = {"slot_id": slot.slot_id, "platform": p, "recipe": plan.recipe_id, "combo": plan.combo,
-                    "caption": caption, "caption_text": copy.caption}
+                    "caption": caption, "caption_text": copy.caption, "hook": copy.hook}
             if dry_run:
                 log_event(**base, event="dry_run", video=str(video))
                 continue
