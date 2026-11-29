@@ -19,7 +19,7 @@ from typing import Callable
 
 import yaml
 
-from engine import copywriter
+from engine import copywriter, learn
 from engine.config import app_file, list_apps, load_app, load_config
 from engine.ledger import append, read, recent
 from engine.planner import plan_slot
@@ -106,7 +106,7 @@ def run(root: Path, now: datetime, *, deps: Deps, dry_run: bool | None = None) -
 
 def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda plan: None):
     """Plan, write and render one video. Raises CopyRejected or a render error. -> (video, plan, copy)."""
-    plan = plan_slot(slot, app, recipes, events, deps.rng)
+    plan = plan_slot(slot, app, recipes, events, deps.rng, stats=learn.read_stats(root, app["slug"]))
     recipe = next(r for r in recipes if r["id"] == plan.recipe_id)
     on_planned(plan)
     content = _item(app, recipe["content"], plan.content_id)
