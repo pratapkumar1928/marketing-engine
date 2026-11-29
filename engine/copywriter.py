@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from engine.ledger import read
 from engine.recipes import pool
 from engine.types import Copy, CopyRejected, Plan
 
@@ -82,6 +83,16 @@ def normalize(text: str) -> str:
     return " " + re.sub(r"[\W_]+", " ", t).strip() + " "
 
 
+def has_non_latin(text: str) -> bool:
+    return any(ch.isalpha() and "LATIN" not in unicodedata.name(ch, "") for ch in text)
+
+
+def read_lessons(app: dict, n: int = 8) -> list[str]:
+    """Newest analytics lessons (engine/learn.py writes them). Style guidance only, never facts."""
+    path = Path(app["dir"]).parents[1] / "state" / app["slug"] / "lessons.jsonl"
+    return [str(x.get("text", "")) for x in read(path) if x.get("text")][-n:]
+
+
 def validate_copy(c: Copy, app: dict, recent_captions: list[str]) -> list[str]:
     reasons = []
     if len(c.hook) > HOOK_MAX:
@@ -101,7 +112,7 @@ def validate_copy(c: Copy, app: dict, recent_captions: list[str]) -> list[str]:
     raw = _all_text(c)
     if _FORMATTING.search(raw):
         reasons.append("formatting not allowed (markdown headings, < >, code fences)")
-    if any(ch.isalpha() and "LATIN" not in unicodedata.name(ch, "") for ch in raw):
+    if has_non_latin(raw):
         reasons.append("non-Latin letters not allowed (look-alike characters)")
     text = normalize(raw)
     compact = text.replace(" ", "")
@@ -173,6 +184,7 @@ def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_c
         "content": describe_content(recipe["content"], content),
         "line_keys": ", ".join(keys) or "(none)",
         "hashtags": ", ".join(_hashtags(app)),
+        "lessons": "\n".join(f"- {x}" for x in read_lessons(app)) or "(none yet)",
     }
     template = (PROMPTS / "copywriter.md").read_text(encoding="utf-8")
     reasons: list[str] = []

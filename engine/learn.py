@@ -3,6 +3,7 @@ state/<app>/stats.jsonl (never in the ledger)."""
 from datetime import datetime
 from pathlib import Path
 
+from engine import copywriter
 from engine.analytics import fetch_stats
 from engine.ledger import append, read
 
@@ -50,3 +51,43 @@ def measure(root: Path, app: dict, now: datetime, *, fetch=fetch_stats) -> list[
         append(stats_path(root, slug), line)
         new.append(line)
     return new
+
+
+LESSON_EVERY, LESSON_MAX, WINDOW = 5, 160, 20
+LESSON_SCHEMA = {"type": "object", "properties": {"lesson": {"type": "string"}}, "required": ["lesson"]}
+
+
+def lessons_path(root: Path, slug: str) -> Path:
+    return Path(root) / "state" / slug / "lessons.jsonl"
+
+
+def _video(s: dict) -> str:
+    text = f"{s.get('hook') or ''} / {s.get('caption_text') or ''}"
+    return f"- score {s.get('score', 0)}: {copywriter._fence(text)}"
+
+
+def _valid_lesson(text: str) -> bool:
+    return (bool(text) and "\n" not in text and len(text) <= LESSON_MAX
+            and not copywriter._FORMATTING.search(text) and not copywriter.has_non_latin(text))
+
+
+def maybe_lesson(root: Path, app: dict, now: datetime, llm) -> str | None:
+    """After every 5 new measurements, ask the LLM for one lesson. A bad reply saves nothing (retried later)."""
+    slug = app["slug"]
+    stats = read_stats(root, slug)
+    lessons = read(lessons_path(root, slug))
+    last = int(lessons[-1].get("based_on", 0)) if lessons else 0
+    if len(stats) < LESSON_EVERY or len(stats) - last < LESSON_EVERY:
+        return None
+    ranked = sorted(stats[-WINDOW:], key=lambda s: float(s.get("score") or 0), reverse=True)
+    prompt = (copywriter.PROMPTS / "lessons.md").read_text(encoding="utf-8").format_map({
+        "app_name": app.get("name", slug),
+        "best": "\n".join(_video(s) for s in ranked[:3]),
+        "worst": "\n".join(_video(s) for s in ranked[-3:]),
+        "lessons": "\n".join(f"- {x.get('text')}" for x in lessons[-5:]) or "(none yet)"})
+    raw = llm(prompt, LESSON_SCHEMA).get("lesson")
+    text = raw.strip() if isinstance(raw, str) else ""
+    if not _valid_lesson(text):
+        return None
+    append(lessons_path(root, slug), {"ts": now.isoformat(), "text": text, "based_on": len(stats)})
+    return text

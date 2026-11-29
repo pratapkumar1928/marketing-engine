@@ -90,3 +90,47 @@ def test_old_events_without_hook(tmp_path, app):
             "combo": "r1:x", "event": "published", "post_id": "x"})
     learn.measure(tmp_path, app, NOW, fetch=Fetch({"x": STATS}))
     assert learn.read_stats(tmp_path, "a")[0]["hook"] == ""
+
+
+class LessonLLM:
+    def __init__(self, *replies):
+        self.replies, self.prompts = list(replies), []
+
+    def __call__(self, prompt, schema):
+        self.prompts.append(prompt)
+        return {"lesson": self.replies.pop(0)}
+
+
+def add_stats(root, n, start=0):
+    for i in range(start, start + n):
+        append(learn.stats_path(root, "a"), {"ts": NOW.isoformat(), "post_id": f"p{i}", "recipe": "r1",
+                                              "hook": f"hook{i}", "caption_text": f"cap{i}", "score": i * 10})
+
+
+def test_lesson_written_every_5_measurements(tmp_path, app):
+    add_stats(tmp_path, 4)
+    llm = LessonLLM("Question hooks beat list hooks", "Short hooks win")
+    assert learn.maybe_lesson(tmp_path, app, NOW, llm) is None and llm.prompts == []
+    add_stats(tmp_path, 1, start=4)
+    assert learn.maybe_lesson(tmp_path, app, NOW, llm) == "Question hooks beat list hooks"
+    assert learn.maybe_lesson(tmp_path, app, NOW, llm) is None and len(llm.prompts) == 1
+    saved = learn.read(learn.lessons_path(tmp_path, "a"))
+    assert [(x["text"], x["based_on"]) for x in saved] == [("Question hooks beat list hooks", 5)]
+
+
+def test_lesson_prompt_has_best_and_worst(tmp_path, app):
+    add_stats(tmp_path, 25)  # newest 20 = p5..p24
+    append(learn.lessons_path(tmp_path, "a"), {"text": "old lesson", "based_on": 20})
+    llm = LessonLLM("Shorter hooks keep viewers")
+    learn.maybe_lesson(tmp_path, app, NOW, llm)
+    p = llm.prompts[0]
+    for i in (24, 23, 22, 5, 6, 7):
+        assert f"hook{i} " in p or f"hook{i}<" in p or f"hook{i} /" in p
+    assert "hook4 " not in p and "hook12 " not in p and "old lesson" in p
+
+
+@pytest.mark.parametrize("bad", ["## Rule", "a <b> c", "x" * 161, "line1\nline2", "Short hооks win", "  "])
+def test_bad_lesson_not_saved(tmp_path, app, bad):
+    add_stats(tmp_path, 5)
+    assert learn.maybe_lesson(tmp_path, app, NOW, LessonLLM(bad)) is None
+    assert not learn.lessons_path(tmp_path, "a").exists()
