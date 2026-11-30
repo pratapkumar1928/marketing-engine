@@ -1,8 +1,8 @@
 # marketing-engine
 
 Zero-touch short-video marketing for Pratap's apps (ScrollSmack first). Public repo, GitHub Actions, $0/month.
-Publishing: **YouTube Shorts + TikTok inbox drafts** for now. Meta disabled the ScrollSmack Instagram on 2026-11-21 (no appeal): don't
-recreate it; the instagram/facebook publishers stay but are off.
+Publishing: **YouTube Shorts + TikTok inbox drafts + Instagram Reels**. Meta disabled the ScrollSmack Instagram on 2026-11-21 and
+reinstated it 2026-11-30; never create a replacement account if it's disabled again. The facebook publisher stays but is off.
 Spec: `docs/superpowers/specs/2026-11-24-marketing-engine-design.md`. Plan 1 (core):
 `docs/superpowers/plans/2026-11-24-marketing-engine-core.md`. Plans 2 (trend research → recipes) and
 3 (YouTube + TikTok + audits) are not built yet. Analytics loop: `docs/superpowers/plans/2026-11-29-analytics-loop.md` (built).

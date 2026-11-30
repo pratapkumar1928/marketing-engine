@@ -7,8 +7,8 @@ post_times: ["08:00", "10:00", "12:00", "13:30", "15:00", "17:00", "18:30", "19:
 platforms:
   youtube: {enabled: true, enabled_on: 2026-11-25, target: 5}
   tiktok: {enabled: true, enabled_on: 2026-11-25, target: 5}  # inbox drafts: TikTok allows 5 pending per 24 h
-  # Meta disabled the ScrollSmack Instagram account on 2026-11-21; don't recreate it (Meta terms).
-  instagram: {enabled: false, enabled_on: 2026-12-05, target: 5}
+  # Meta disabled the ScrollSmack Instagram 2026-11-21 and reinstated it 2026-11-30.
+  instagram: {enabled: true, enabled_on: 2026-12-05, target: 5}
   facebook: {enabled: false, enabled_on: 2026-12-05, target: 5}
 brand:
   colors: {bg: "#000000", accent: "#FF2D2D", accent2: "#FFD400", soft: "#FFB4AB", text: "#FFFFFF", muted: "#B5B5B5"}
