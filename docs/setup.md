@@ -53,10 +53,20 @@ auto-pauses (set `platforms.tiktok.resume_after` in `app.yaml` to restart it).
    **Never run a live (`DRY_RUN=0`) post from your PC**: it would refresh the token locally and the bot's copy
    would stop working. If the report ever shows `tt token refresh failed`, redo steps 5–6.
 
-## 2. Instagram / Facebook (not in use)
-Meta disabled the ScrollSmack Instagram account on 2026-11-21 and said there's no further review. Don't create a
-new account for it (Meta's terms forbid it, and a replacement risks your other Meta accounts). The publisher
-code stays; to use it for another app, see git history of this file for the Page + token steps.
+## 2. Instagram (≈15 min)
+Meta disabled the ScrollSmack Instagram on 2026-11-21 and reinstated it on 2026-11-30. If it's ever disabled again,
+don't create a replacement (Meta's terms forbid it, and it risks your other Meta accounts). The account must be a
+**Business or Creator** account linked to a Facebook Page.
+1. developers.facebook.com → My Apps → **Create app** → type **Business**. You're the admin; leave it in
+   development mode (that's enough for your own accounts).
+2. Add products **Instagram Graph API** and **Facebook Login for Business**.
+3. Graph API Explorer → pick the app → **Get User Access Token** with: `instagram_basic`,
+   `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `publish_video`.
+4. Exchange it for a long-lived user token (Access Token Debugger → "Extend"), then call
+   `GET /me/accounts` with it. The `access_token` next to the ScrollSmack Page is a **Page token that doesn't
+   expire**. Note the Page `id` too.
+5. `GET /<page-id>?fields=instagram_business_account` gives the **Instagram user id**.
+6. Add secrets `SCROLLSMACK_META_PAGE_TOKEN`, `SCROLLSMACK_IG_USER_ID` and `SCROLLSMACK_FB_PAGE_ID`.
 
 ## 3. Other keys (≈5 min)
 - **Pixabay** (b-roll): sign up at pixabay.com → pixabay.com/api/docs/ shows your key under "Parameters → key"
