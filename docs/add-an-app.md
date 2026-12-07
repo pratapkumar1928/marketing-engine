@@ -7,7 +7,7 @@ folder, renders previews and asks you to approve the facts. By hand it's the sam
 2. Fill in:
    - `facts.yaml`: true statements only. **Every claim the AI makes must come from here**, so this is the one
      file to read carefully. The first fact is shown on every end card.
-   - `copy/style.md` (voice), `copy/hashtags.yaml` (allowed tags), `copy/keywords.yaml` (b-roll searches).
+   - `copy/style.md` (voice), `copy/hashtags.yaml` (allowed tags), `copy/keywords.yaml` (`broll:` b-roll searches, `research:` trend-research searches).
    - `app.yaml`: name, store link, brand colors, `brand/icon.png`, schedule, and the secret names under `youtube` (and `meta` if it uses Instagram/Facebook).
    - Optional: `footage/` + `footage/clips.yaml` for clip remixes, `blocks/app_overlay.html` for an app-specific visual.
 3. Check and preview:

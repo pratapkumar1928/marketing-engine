@@ -108,3 +108,9 @@ def test_preview_never_touches_ledger(root):
     paths = preview(root, "newapp", 2, deps)
     assert len(paths) == 2 and all(p.parent == root / "out" / "preview" / "newapp" for p in paths)
     assert not (root / "state").exists()
+
+
+def test_checkapp_needs_research_terms(root):
+    p = root / "apps" / "newapp" / "copy" / "keywords.yaml"
+    p.write_text(yaml.safe_dump({"broll": ["a", "b", "c"]}))
+    assert "copy/keywords.yaml: need at least 2 research terms" in check_app(root, "newapp")

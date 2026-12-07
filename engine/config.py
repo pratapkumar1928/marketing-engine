@@ -28,6 +28,16 @@ def load_app(root: Path, name: str) -> dict:
     return app
 
 
+def keywords(app: dict, kind: str) -> list[str]:
+    """Search terms from copy/keywords.yaml: {broll: [...], research: [...]}. A plain list is b-roll terms."""
+    p = Path(app["dir"]) / "copy" / "keywords.yaml"
+    data = (yaml.safe_load(p.read_text(encoding="utf-8")) if p.is_file() else None) or []
+    if isinstance(data, list):
+        data = {"broll": data}
+    terms = data.get(kind) if isinstance(data, dict) else None
+    return [str(t) for t in terms] if isinstance(terms, list) else []
+
+
 def app_file(app: dict, rel: str) -> Path:
     """A path from app data (icon, clip file), confined to the app's folder. Escapes raise ValueError."""
     base = Path(app["dir"]).resolve()

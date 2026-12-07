@@ -1,8 +1,15 @@
-# B-roll search terms (Pixabay) and, in plan 2, trend-research search terms.
-- person scrolling phone at night
-- scrolling phone in bed
-- face lit by phone screen at night
-- thumb scrolling smartphone
-- tired person looking at phone
-- person on phone on couch
-- hand holding smartphone scrolling
+# broll: Pixabay b-roll search terms. research: YouTube Shorts trend-research search terms (weekly).
+broll:
+  - person scrolling phone at night
+  - scrolling phone in bed
+  - face lit by phone screen at night
+  - thumb scrolling smartphone
+  - tired person looking at phone
+  - person on phone on couch
+  - hand holding smartphone scrolling
+research:
+  - doomscrolling
+  - screen time
+  - phone addiction
+  - scrolling at night
+  - stop scrolling

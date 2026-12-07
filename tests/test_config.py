@@ -71,3 +71,29 @@ def test_app_file_confined_to_app_dir(tmp_root):
 
 def test_config_names_providers(root):
     assert load_config(root)["llm"]["provider"] == "gemini"
+
+
+def _kw_app(tmp_path, data):
+    import yaml
+    (tmp_path / "copy").mkdir(exist_ok=True)
+    (tmp_path / "copy" / "keywords.yaml").write_text(yaml.safe_dump(data))
+    return {"dir": tmp_path}
+
+
+def test_keywords_split_file(tmp_path):
+    from engine.config import keywords
+    app = _kw_app(tmp_path, {"broll": ["a", "b", "c"], "research": ["x"]})
+    assert keywords(app, "broll") == ["a", "b", "c"]
+    assert keywords(app, "research") == ["x"]
+
+
+def test_keywords_plain_list_is_broll(tmp_path):
+    from engine.config import keywords
+    app = _kw_app(tmp_path, ["a", "b"])
+    assert keywords(app, "broll") == ["a", "b"]
+    assert keywords(app, "research") == []
+
+
+def test_keywords_missing_file_is_empty(tmp_path):
+    from engine.config import keywords
+    assert keywords({"dir": tmp_path}, "research") == []

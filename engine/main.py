@@ -18,10 +18,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-import yaml
-
 from engine import copywriter, learn
-from engine.config import app_file, list_apps, load_app, load_config
+from engine.config import app_file, keywords, list_apps, load_app, load_config
 from engine.ledger import append, read, recent
 from engine.planner import plan_slot
 from engine.recipes import load_recipes, pool
@@ -114,8 +112,7 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
     copy = deps.write_copy(plan, recipe, app, content, deps.llm, recent(events, "caption_text", 200))
     broll = None
     if any(b.get("bg") == "broll" for b in recipe["beats"]):
-        keywords = yaml.safe_load((Path(app["dir"]) / "copy" / "keywords.yaml").read_text(encoding="utf-8"))
-        broll = deps.broll(deps.rng.choice(keywords), Path(root) / "cache" / "broll", rng=deps.rng)
+        broll = deps.broll(deps.rng.choice(keywords(app, "broll")), Path(root) / "cache" / "broll", rng=deps.rng)
     seconds = sum(8.0 if b["dur"] == "clip" else float(b["dur"]) for b in recipe["beats"]) + 0.5
     music = deps.music(seconds, Path(root) / "cache" / "music" / f"{app['slug']}_{slot.slot_id.replace('#', '_')}.wav",
                        seed=deps.rng.randrange(1 << 30))
