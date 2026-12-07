@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-from engine import copywriter, learn
+from engine import copywriter, learn, trend_recipes
 from engine.config import app_file, keywords, list_apps, load_app, load_config
 from engine.ledger import append, read, recent
 from engine.planner import plan_slot
@@ -138,6 +138,8 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
         if not plats:
             continue
         recipes = load_recipes(root, app)
+        bad = trend_recipes.failing(events, {r["id"] for r in recipes if r.get("source") == "research"})
+        recipes = [r for r in recipes if r["id"] not in bad]  # research recipes that keep failing to render
         if not recipes:
             log.warning("%s: no usable recipes", slug)
             return written

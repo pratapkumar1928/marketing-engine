@@ -293,3 +293,20 @@ def test_post_events_carry_hook(root):
     run(root, NOW, deps=fake_deps(root, calls), dry_run=True)
     posts = [e for e in ledger(root) if e["event"] == "dry_run"]
     assert posts and all(e["hook"] == "h" for e in posts)
+
+
+def test_run_app_skips_failing_research_recipe(root):
+    import json
+    beats = [{"block": "hook_text", "dur": 2.5, "bg": "broll", "text": "hook"},
+             {"block": "fact", "dur": 3, "text": "content"}, {"block": "end_card", "dur": 2}]
+    (root / "apps" / "demo" / "recipes").mkdir()
+    (root / "apps" / "demo" / "recipes" / "research_x.json").write_text(json.dumps(
+        {"id": "research_x", "content": "fact", "weight": 1000, "source": "research", "beats": beats}))
+    from engine.ledger import append
+    for _ in range(2):
+        append(root / "state" / "demo" / "ledger.jsonl", {"ts": "2026-12-01T00:00:00+00:00", "app": "demo",
+               "slot_id": "old", "platform": "instagram", "event": "dropped", "recipe": "research_x",
+               "error": "render failed: RuntimeError"})
+    c = Calls()
+    run(root, NOW, deps=fake_deps(root, c), dry_run=True)
+    assert c.rendered and "research_x" not in c.rendered
