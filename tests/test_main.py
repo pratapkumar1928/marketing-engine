@@ -303,9 +303,9 @@ def test_run_app_skips_failing_research_recipe(root):
     (root / "apps" / "demo" / "recipes" / "research_x.json").write_text(json.dumps(
         {"id": "research_x", "content": "fact", "weight": 1000, "source": "research", "beats": beats}))
     from engine.ledger import append
-    for _ in range(2):
+    for slot in ("old#0", "old#1"):
         append(root / "state" / "demo" / "ledger.jsonl", {"ts": "2026-12-01T00:00:00+00:00", "app": "demo",
-               "slot_id": "old", "platform": "instagram", "event": "dropped", "recipe": "research_x",
+               "slot_id": slot, "platform": "instagram", "event": "dropped", "recipe": "research_x",
                "error": "render failed: RuntimeError"})
     c = Calls()
     run(root, NOW, deps=fake_deps(root, c), dry_run=True)

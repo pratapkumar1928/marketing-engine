@@ -1,8 +1,9 @@
 """Research recipes: proposed from the week's breakdowns, built only from existing blocks, gated, rotated.
 
-At most 3 unpromoted research recipes are active; together they get ~10% of slots. One that analytics measures
-(>= 3 videos) at or above the median seed recipe is promoted (normal weight, outside the cap). Retired files move
-to apps/<app>/recipes/retired/ (not loaded, kept for history)."""
+At most 3 unpromoted research recipes are active; together they get ~10% of slots. New ones only fill free places.
+One that analytics measures (>= 3 videos) at or above the median seed recipe is promoted (normal weight, outside the
+cap); measured below it, failing to render in 2 live slots, or older than 4 weeks = retired to
+apps/<app>/recipes/retired/ (not loaded, kept for history)."""
 import json
 import logging
 import statistics
@@ -17,7 +18,7 @@ from engine.trends import MAPPABLE
 from engine.types import Slot
 
 log = logging.getLogger(__name__)
-MAX_ACTIVE, SHARE, MAX_NEW_LINES, MIN_MEASURED = 3, 0.10, 2, 3
+MAX_ACTIVE, SHARE, MAX_NEW_LINES, MIN_MEASURED, MAX_AGE_DAYS = 3, 0.10, 2, 3, 28
 _SCHEMA = json.loads((Path(__file__).parent / "recipe.schema.json").read_text())
 _BEAT = _SCHEMA["properties"]["beats"]["items"]["properties"]
 PROPOSAL_SCHEMA = {"type": "object", "properties": {"recipes": {"type": "array", "items": {
@@ -108,11 +109,11 @@ def default_render_check(root: Path, app: dict, deps, now: datetime):
 
 def failing(events: list[dict], recipe_ids: set[str]) -> set[str]:
     """Research recipes with 2+ live 'render failed' drops: kept out of rotation."""
-    n: dict[str, int] = {}
+    slots: dict[str, set] = {}  # one failed render logs a drop per platform: count slots, not events
     for e in events:
         if e.get("event") == "dropped" and e.get("recipe") in recipe_ids and str(e.get("error", "")).startswith("render failed"):
-            n[e["recipe"]] = n.get(e["recipe"], 0) + 1
-    return {r for r, k in n.items() if k >= 2}
+            slots.setdefault(e["recipe"], set()).add(e.get("slot_id"))
+    return {r for r, k in slots.items() if len(k) >= 2}
 
 
 def _write(path: Path, r: dict) -> None:
@@ -130,10 +131,17 @@ def _mean_scores(stats: list[dict]) -> dict[str, float]:
     return {r: sum(v) / len(v) for r, v in by.items() if len(v) >= MIN_MEASURED}
 
 
+def _age_days(recipe_id: str, now: datetime) -> int:
+    try:
+        return (now.date() - datetime.strptime(recipe_id.split("_")[1], "%Y%m%d").date()).days
+    except (IndexError, ValueError):
+        return 0
+
+
 def rotate(root: Path, app: dict, new: list[dict], now: datetime) -> dict:
+    """Promote winners, retire failing / measured losers / expired (> 4 weeks), then let new recipes fill free
+    places only, so each research recipe lives long enough for analytics to measure it."""
     d = Path(app["dir"]) / "recipes"
-    for r in new:
-        _write(d / f"{r['id']}.json", r)
     files = {}
     for f in sorted(d.glob("research_*.json")):
         try:
@@ -147,28 +155,40 @@ def rotate(root: Path, app: dict, new: list[dict], now: datetime) -> dict:
     bar = statistics.median(seed_means) if seed_means else None
     events = read(Path(root) / "state" / app["slug"] / "ledger.jsonl")
     bad = failing(events, {r["id"] for r in files.values()})
-    result = {"added": [r["id"] for r in new], "retired": [], "promoted": []}
-    for f, r in list(active.items()):
-        if r["id"] in bad:
-            continue
-        if bar is not None and r["id"] in means and means[r["id"]] >= bar:
+    result = {"added": [], "retired": [], "promoted": [], "no_room": []}
+    for f, r in sorted(files.items()):
+        rid = r["id"]
+        if rid in bad:
+            pass
+        elif r.get("source") != "research":
+            continue  # promoted recipes stay
+        elif bar is not None and rid in means and means[rid] >= bar:
             r.update(source="research-promoted", weight=1)
             _write(f, r)
-            result["promoted"].append(r["id"])
+            result["promoted"].append(rid)
             del active[f]
-    keep = sorted((f for f, r in active.items() if r["id"] not in bad), key=lambda f: active[f]["id"],
-                  reverse=True)[:MAX_ACTIVE]
-    for f in sorted(set(files) - set(keep)):
-        r = files[f]
-        if r.get("source") == "research-promoted" and r["id"] not in bad:
             continue
+        elif not ((bar is not None and rid in means) or _age_days(rid, now) > MAX_AGE_DAYS):
+            continue  # not measured yet and not expired: keep it
         f.replace(_retired(f))
-        result["retired"].append(r["id"])
-    if keep:
+        active.pop(f, None)
+        result["retired"].append(rid)
+    taken = {f.name for f in d.glob("*.json")} | {f.name for f in (d / "retired").glob("*.json")}
+    for r in new:
+        if f"{r['id']}.json" in taken:
+            continue  # never reuse an id: ledger and stats lines already point at the old recipe
+        if len(active) >= MAX_ACTIVE:
+            result["no_room"].append(r["id"])
+            continue
+        f = d / f"{r['id']}.json"
+        _write(f, r)
+        active[f] = r
+        result["added"].append(r["id"])
+    if active:
         base = sum(r["weight"] for r in load_recipes(root, app) if r.get("source") != "research")
-        w = round(base * SHARE / (1 - SHARE) / len(keep), 3)
-        for f in keep:
-            _write(f, {**active[f], "weight": w})
+        w = round(base * SHARE / (1 - SHARE) / len(active), 3)
+        for f, r in active.items():
+            _write(f, {**r, "weight": w})
     result["retired"].sort()
     return result
 

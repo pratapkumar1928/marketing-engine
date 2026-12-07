@@ -115,16 +115,33 @@ def research(i, day="20261207"):
             "beats": GOOD_BEATS[:1] + [{**GOOD_BEATS[1], "dur": 3.5 + i}] + GOOD_BEATS[3:]}
 
 
-def test_rotate_keeps_newest_three_and_retires_rest(root):
+def test_rotate_new_recipes_only_fill_free_places(root):
     app = load_app(root, "demo")
     tr.rotate(root, app, [research(1, "20261130"), research(2, "20261130")], NOW)
     res = tr.rotate(root, app, [research(1), research(2)], NOW)
-    assert res["added"] == ["research_20261207_1", "research_20261207_2"]
-    assert res["retired"] == ["research_20261130_1"]
+    assert res["added"] == ["research_20261207_1"] and res["no_room"] == ["research_20261207_2"]
+    assert res["retired"] == []
     ids = {r["id"] for r in existing(root)}
-    assert {"research_20261207_1", "research_20261207_2", "research_20261130_2"} <= ids
-    assert "research_20261130_1" not in ids
-    assert (root / "apps" / "demo" / "recipes" / "retired" / "research_20261130_1.json").is_file()
+    assert {"research_20261130_1", "research_20261130_2", "research_20261207_1"} <= ids
+    assert "research_20261207_2" not in ids
+
+
+def test_rotate_retires_measured_losers_and_expired(root):
+    app = load_app(root, "demo")
+    tr.rotate(root, app, [research(1, "20261102"), research(2, "20261130"), research(3, "20261130")], NOW)
+    for s in stat("fact_card", 10, 3) + stat("seed_big", 20, 3) + stat("research_20261130_2", 1, 3):
+        append(root / "state" / "demo" / "stats.jsonl", s)
+    res = tr.rotate(root, app, [], NOW)
+    assert res["retired"] == ["research_20261102_1", "research_20261130_2"]  # 35 days old; measured below the bar
+    assert (root / "apps" / "demo" / "recipes" / "retired" / "research_20261102_1.json").is_file()
+
+
+def test_rotate_never_overwrites_an_existing_id(root):
+    app = load_app(root, "demo")
+    tr.rotate(root, app, [research(1)], NOW)
+    first = (root / "apps" / "demo" / "recipes" / "research_20261207_1.json").read_text()
+    res = tr.rotate(root, app, [{**research(1), "content": "roast"}], NOW)
+    assert res["added"] == [] and (root / "apps" / "demo" / "recipes" / "research_20261207_1.json").read_text() == first
 
 
 def test_rotate_weight_gives_ten_percent(root):
@@ -152,19 +169,26 @@ def test_rotate_promotes_winner(root):
     assert r["source"] == "research-promoted" and r["weight"] == 1
 
 
+def drop(recipe, slot):
+    return {"event": "dropped", "recipe": recipe, "slot_id": slot, "error": "render failed: RuntimeError"}
+
+
 def test_failing_needs_two_render_drops():
-    ev = [{"event": "dropped", "recipe": "research_x", "error": "render failed: RuntimeError"}]
+    ev = [drop("research_x", "s1")]
     assert tr.failing(ev, {"research_x"}) == set()
-    ev.append({"event": "dropped", "recipe": "research_x", "error": "render failed: RuntimeError"})
-    ev.append({"event": "dropped", "recipe": "fact_card", "error": "render failed: x"})
-    ev.append({"event": "dropped", "recipe": "fact_card", "error": "render failed: x"})
+    ev += [drop("research_x", "s2"), drop("fact_card", "s1"), drop("fact_card", "s2")]
     assert tr.failing(ev, {"research_x"}) == {"research_x"}
+
+
+def test_one_failed_render_on_three_platforms_counts_once():
+    ev = [drop("research_x", "s1")] * 3
+    assert tr.failing(ev, {"research_x"}) == set()
 
 
 def test_rotate_retires_failing(root):
     app = load_app(root, "demo")
     tr.rotate(root, app, [research(1)], NOW)
-    for _ in range(2):
-        append(root / "state" / "demo" / "ledger.jsonl", {"ts": NOW.isoformat(), "event": "dropped",
+    for slot in ("s1", "s2"):
+        append(root / "state" / "demo" / "ledger.jsonl", {"ts": NOW.isoformat(), "event": "dropped", "slot_id": slot,
                                                           "recipe": "research_20261207_1", "error": "render failed: X"})
     assert tr.rotate(root, app, [], NOW)["retired"] == ["research_20261207_1"]

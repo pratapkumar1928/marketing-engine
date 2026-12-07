@@ -193,3 +193,40 @@ def test_fetch_error_reported_not_raised(rroot):
     w = World(fetch_error=True)
     assert w.run(rroot) == 0
     assert "yt search failed: HTTPError 403" in w.sent[0] and not (rroot / "research").exists()
+
+
+# ---- final-review fixes ----
+def test_analyse_skips_malformed_beats():
+    def watch(url, prompt, schema):
+        b = {k: v for k, v in bd().items() if k not in ("video_id", "url")}
+        if url.endswith("nodur"):
+            b["beats"] = [{"kind": "text", "text_style": "big"}]
+        if url.endswith("str"):
+            b["beats"] = "oops"
+        return b
+    out = trends.analyse([cand("ok"), cand("nodur"), cand("str")], watch)
+    assert [b["video_id"] for b in out] == ["ok"]
+
+
+def test_analyse_sends_watch_url_to_gemini():
+    seen = []
+    trends.analyse([cand("abc")], lambda u, p, s: seen.append(u) or {})
+    assert seen == ["https://www.youtube.com/watch?v=abc"]
+
+
+def test_corrupt_research_hooks_entries_dropped_and_old_ignored(tmp_path):
+    p = tmp_path / "state" / "app" / "research_hooks.json"
+    p.parent.mkdir(parents=True)
+    old = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
+    p.write_text(json.dumps([{"video_id": "a", "hook_text": "no ts"},
+                             {"ts": "2026-12-01T00:00:00", "video_id": "b", "hook_text": "naive ts"},
+                             {"ts": old, "video_id": "c", "hook_text": "too old"}]))
+    assert trends.load_hook_texts(tmp_path, "app") == []
+    trends.save_hook_texts(tmp_path, "app", datetime.now(timezone.utc), [bd(hook="fresh")])
+    assert trends.load_hook_texts(tmp_path, "app") == ["fresh"]
+
+
+def test_same_day_rerun_merges_research_file(tmp_path):
+    trends.save_breakdowns(tmp_path, "app", date(2026, 12, 7), [bd(vid="a")])
+    trends.save_breakdowns(tmp_path, "app", date(2026, 12, 7), [bd(vid="b")])
+    assert trends.seen_ids(tmp_path, "app") == {"a", "b"}

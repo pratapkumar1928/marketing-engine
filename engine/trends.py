@@ -5,7 +5,7 @@ holds video ids + Gemini's abstract fields only. The short hook_text lives in st
 pruned to 30 days, for the copywriter's originality gate."""
 import json
 import logging
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from engine.copywriter import PROMPTS
@@ -28,6 +28,17 @@ BREAKDOWN_SCHEMA = {
 _KEPT = ["hook_pattern", "first_frame", "idea", "payoff_at_s", "length_s", "beats", "format"]
 
 
+def _check(b) -> None:
+    """A breakdown later code can rely on, or ValueError (that video is skipped, the rest of the week isn't)."""
+    if not isinstance(b, dict) or any(k not in b for k in BREAKDOWN_SCHEMA["required"]):
+        raise ValueError("incomplete breakdown")
+    beats = b["beats"]
+    if not isinstance(beats, list) or not all(
+            isinstance(x, dict) and isinstance(x.get("kind"), str) and isinstance(x.get("dur_s"), (int, float))
+            and not isinstance(x.get("dur_s"), bool) for x in beats):
+        raise ValueError("malformed beats")
+
+
 def analyse(candidates: list[dict], watch) -> list[dict]:
     """Gemini breaks each video down. A video that errors or comes back incomplete is skipped."""
     prompt = (PROMPTS / "video_breakdown.md").read_text(encoding="utf-8").format_map(
@@ -35,14 +46,14 @@ def analyse(candidates: list[dict], watch) -> list[dict]:
     out = []
     for c in candidates:
         try:
-            b = watch(c["url"], prompt, BREAKDOWN_SCHEMA)
-            if not isinstance(b, dict) or any(k not in b for k in BREAKDOWN_SCHEMA["required"]):
-                raise ValueError("incomplete breakdown")
+            # Gemini's documented YouTube input is the watch URL (the /shorts/ link stays for people)
+            b = watch(f"https://www.youtube.com/watch?v={c['video_id']}", prompt, BREAKDOWN_SCHEMA)
+            _check(b)
         except Exception as e:  # noqa: BLE001 - one video must not stop the week
             log.warning("breakdown %s skipped: %s", c["video_id"], type(e).__name__)
             continue
-        out.append({**b, "hook_text": str(b["hook_text"])[:120], "format": str(b["format"]).strip().lower(),
-                    "video_id": c["video_id"], "url": c["url"]})
+        out.append({**b, **{k: str(b[k])[:120] for k in ("hook_text", "hook_pattern", "first_frame", "idea")},
+                    "format": str(b["format"]).strip().lower(), "video_id": c["video_id"], "url": c["url"]})
     return out
 
 
@@ -64,6 +75,12 @@ def save_breakdowns(root: Path, slug: str, day: date, breakdowns: list[dict]) ->
     p = research_dir(root, slug) / f"{day.isoformat()}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     rows = [{"video_id": b["video_id"], "url": b["url"], **{k: b[k] for k in _KEPT}} for b in breakdowns]
+    if p.is_file():  # a second run the same day adds to the file: earlier ids must stay "seen"
+        try:
+            new_ids = {r["video_id"] for r in rows}
+            rows = [r for r in json.loads(p.read_text(encoding="utf-8")) if r.get("video_id") not in new_ids] + rows
+        except (ValueError, AttributeError, TypeError):
+            pass
     p.write_text(json.dumps(rows, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return p
 
@@ -72,16 +89,26 @@ def _hooks_path(root: Path, slug: str) -> Path:
     return Path(root) / "state" / slug / "research_hooks.json"
 
 
-def _read_hooks(root: Path, slug: str) -> list[dict]:
+def _fresh(h, now: datetime) -> bool:
+    try:
+        ts = datetime.fromisoformat(h["ts"])
+        return bool(h.get("hook_text")) and now - ts <= HOOK_TTL
+    except (KeyError, TypeError, ValueError):  # no ts, naive ts, junk: drop the entry, never block the run
+        return False
+
+
+def _read_hooks(root: Path, slug: str, now: datetime | None = None) -> list[dict]:
+    """Entries younger than 30 days. Corrupt files or entries are dropped, never raised."""
     try:
         data = json.loads(_hooks_path(root, slug).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [h for h in data if isinstance(h, dict) and h.get("hook_text")] if isinstance(data, list) else []
+    now = now or datetime.now(timezone.utc)
+    return [h for h in data if isinstance(h, dict) and _fresh(h, now)] if isinstance(data, list) else []
 
 
 def save_hook_texts(root: Path, slug: str, now: datetime, breakdowns: list[dict]) -> None:
-    keep = [h for h in _read_hooks(root, slug) if now - datetime.fromisoformat(h["ts"]) <= HOOK_TTL]
+    keep = _read_hooks(root, slug, now)
     keep += [{"ts": now.isoformat(), "video_id": b["video_id"], "hook_text": b["hook_text"]} for b in breakdowns]
     p = _hooks_path(root, slug)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -143,7 +170,8 @@ def message(slug: str, n_videos: int, bank: dict, recipe_result: dict, dropped: 
         parts.insert(0, "DRY RUN")
     if bank.get("patterns"):
         parts.append("Top hook patterns:\n" + "\n".join(f"- {p}" for p in bank["patterns"][:3]))
-    for key, label in (("added", "Recipes added"), ("promoted", "Promoted"), ("retired", "Retired")):
+    for key, label in (("added", "Recipes added"), ("promoted", "Promoted"), ("retired", "Retired"),
+                       ("no_room", "Passed but no free place (max 3 active)")):
         if recipe_result.get(key):
             parts.append(f"{label}: " + ", ".join(recipe_result[key]))
     if gap_list:

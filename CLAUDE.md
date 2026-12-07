@@ -70,9 +70,11 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   30 days, only for the copywriter's originality gate (hook ratio ≥ 0.6 vs a researched hook = rejected).
   The bank (`state/<app>/hooks.json`) is third-party-derived: `copywriter.valid_trend_entry` re-validates it on read
   (no formatting, links, @handles) and it's `<copy>`-fenced in the prompt. Style guidance, never facts.
-  Research recipes: only existing blocks, ≤ 2 new `line:` keys, ≤ 3 active sharing ~10% of slots; promoted
-  (`source: research-promoted`, weight 1) when ≥ 3 measured videos score ≥ the median seed; 2 live "render failed"
-  drops = skipped by `_run_app` and retired to `recipes/retired/` (not loaded). Key: `YOUTUBE_RESEARCH_API_KEY`
+  Research recipes: only existing blocks, ≤ 2 new `line:` keys, ≤ 3 active sharing ~10% of slots, and new ones only
+  fill free places (so each lives long enough to be measured); promoted (`source: research-promoted`, weight 1) when
+  ≥ 3 measured videos score ≥ the median seed; retired to `recipes/retired/` (not loaded) when measured below it,
+  older than 4 weeks, or "render failed" in 2 distinct live slots (`_run_app` skips those at once). Ids are never
+  reused. Gemini gets `watch?v=` URLs (its documented YouTube input), Telegram the `/shorts/` links. Key: `YOUTUBE_RESEARCH_API_KEY`
   from a **separate** Google Cloud project.
 - GSAP comes from jsDelivr with an SRI hash in `renderer/base.html.tpl`; bumping GSAP means recomputing it.
 - The renderer retries once with `--experimental-fast-capture=false` (known HyperFrames + system Chrome fix).
