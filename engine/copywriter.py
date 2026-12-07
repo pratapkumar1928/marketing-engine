@@ -1,5 +1,6 @@
 """AI-written hooks/captions, gated by rule checks and an LLM claim checker. Two attempts, then CopyRejected."""
 import difflib
+import json
 import random
 import re
 import unicodedata
@@ -15,6 +16,7 @@ PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
 HOOK_MAX, CAPTION_MAX, LINE_MAX = 60, 300, 70
 TAGS_MIN, TAGS_MAX = 3, 5
 DUP_RATIO = 0.8
+ORIGINALITY = 0.6  # a hook this similar to a researched video's opening line is copying, not adapting
 GLOBAL_BANNED = ["download now", "link in bio", "click the link", "buy now", "limited time",
                  "fuck", "shit", "bitch", "damn", "ass", "crap"]
 
@@ -93,6 +95,22 @@ def read_lessons(app: dict, n: int = 8) -> list[str]:
     return [str(x.get("text", "")) for x in read(path) if x.get("text")][-n:]
 
 
+def read_trends(app: dict) -> dict:
+    """This week's niche hook patterns + ideas (engine/trends.py writes them). Style guidance only, never facts."""
+    path = Path(app["dir"]).parents[1] / "state" / app["slug"] / "hooks.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    return {k: [str(x) for x in data.get(k) or [] if isinstance(x, str)] for k in ("patterns", "ideas")}
+
+
+def too_close(hook: str, texts: list[str], ratio: float = ORIGINALITY) -> bool:
+    h = normalize(hook)
+    return any(difflib.SequenceMatcher(None, h, normalize(t)).ratio() >= ratio for t in texts)
+
+
 def validate_copy(c: Copy, app: dict, recent_captions: list[str]) -> list[str]:
     reasons = []
     if len(c.hook) > HOOK_MAX:
@@ -123,6 +141,9 @@ def validate_copy(c: Copy, app: dict, recent_captions: list[str]) -> list[str]:
         # single words: whole-word match ("class" must not hit "ass"); phrases: also with all separators removed
         if f" {phrase} " in text or (" " in phrase and phrase.replace(" ", "") in compact):
             reasons.append(f"banned phrase: {word.lower()}")
+    from engine.trends import load_hook_texts  # lazy: trends imports this module
+    if too_close(c.hook, load_hook_texts(Path(app["dir"]).parents[1], app["slug"])):
+        reasons.append("hook too close to a researched video's hook")
     for old in recent_captions:
         if difflib.SequenceMatcher(None, c.caption.lower(), str(old).lower()).ratio() >= DUP_RATIO:
             reasons.append("caption is a near duplicate of a recent post")
@@ -172,6 +193,11 @@ def fix_tags(tags: list[str], allowed: list[str], seed: str) -> list[str]:
     return keep + rest[:max(0, TAGS_MIN - len(keep))]
 
 
+def _trends_text(t: dict) -> str:
+    lines = [f"- hook pattern: {x}" for x in t["patterns"]] + [f"- idea: {x}" for x in t["ideas"]]
+    return "\n".join(lines) or "(none yet)"
+
+
 def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_captions: list[str]) -> Copy:
     keys = line_keys(recipe)
     facts = _facts(app)
@@ -185,6 +211,7 @@ def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_c
         "line_keys": ", ".join(keys) or "(none)",
         "hashtags": ", ".join(_hashtags(app)),
         "lessons": "\n".join(f"- {x}" for x in read_lessons(app)) or "(none yet)",
+        "trends": _trends_text(read_trends(app)),
     }
     template = (PROMPTS / "copywriter.md").read_text(encoding="utf-8")
     reasons: list[str] = []

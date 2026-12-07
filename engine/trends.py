@@ -90,3 +90,41 @@ def save_hook_texts(root: Path, slug: str, now: datetime, breakdowns: list[dict]
 
 def load_hook_texts(root: Path, slug: str) -> list[str]:
     return [str(h["hook_text"]) for h in _read_hooks(root, slug)]
+
+
+BANK_MAX = {"patterns": 12, "ideas": 8}
+ENTRY_MAX = 120
+BANK_SCHEMA = {"type": "object", "properties": {"patterns": {"type": "array", "items": {"type": "string"}},
+                                                "ideas": {"type": "array", "items": {"type": "string"}}},
+               "required": ["patterns", "ideas"]}
+
+
+def _valid_entry(text: str) -> bool:
+    from engine import copywriter
+    return (bool(text) and "\n" not in text and len(text) <= ENTRY_MAX
+            and not copywriter._FORMATTING.search(text) and not copywriter.has_non_latin(text))
+
+
+def build_bank(breakdowns: list[dict], llm) -> dict:
+    """Condense the week into abstract hook patterns + ideas. Style guidance for the copywriter, never facts."""
+    from engine.copywriter import _fence
+    videos = "\n".join("- " + _fence(f"hook: {b['hook_text']} | pattern: {b['hook_pattern']} | idea: {b['idea']} | "
+                                     f"opens on: {b['first_frame']}") for b in breakdowns)
+    prompt = (PROMPTS / "trend_bank.md").read_text(encoding="utf-8").format_map({"videos": videos, **BANK_MAX})
+    try:
+        raw = llm(prompt, BANK_SCHEMA)
+    except Exception as e:  # noqa: BLE001 - no bank this week; the copywriter keeps last week's
+        log.warning("hook bank failed: %s", type(e).__name__)
+        raw = {}
+    bank = {}
+    for key, cap in BANK_MAX.items():
+        items = raw.get(key) if isinstance(raw, dict) else None
+        items = items if isinstance(items, list) else []
+        bank[key] = [t.strip() for t in items if isinstance(t, str) and _valid_entry(t.strip())][:cap]
+    return bank
+
+
+def save_bank(root: Path, slug: str, now: datetime, bank: dict) -> None:
+    p = Path(root) / "state" / slug / "hooks.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"ts": now.isoformat(), **bank}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
