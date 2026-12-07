@@ -8,7 +8,8 @@ dependencies = ["requests", "PyYAML", "jsonschema", "tzdata", "cryptography"]
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["engine", "engine.llm", "engine.broll", "engine.music", "engine.renderer", "engine.publishers"]
+packages = ["engine", "engine.llm", "engine.broll", "engine.music", "engine.renderer", "engine.publishers",
+            "engine.research"]
 
 [tool.pytest.ini_options]
 markers = ["slow: real renders / network (deselect with -m 'not slow')"]
