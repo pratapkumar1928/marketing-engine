@@ -73,6 +73,11 @@ don't create a replacement (Meta's terms forbid it, and it risks your other Meta
   once you're logged in. Free. (Pexels paused new keys; its provider is still there if you have one.)
 - **Gemini**: you already have one (`~/.claude/.env`).
 - **Telegram**: reuse the social-engine bot token and your chat id, or make a new bot with @BotFather.
+- **YouTube research key** (weekly trend research, ≈5 min): console.cloud.google.com → **New project** (a separate
+  one, e.g. `marketing-engine-research`, so research searches never use the uploader's quota) → APIs & Services →
+  Library → enable **YouTube Data API v3** → Credentials → **Create credentials → API key** → Edit → API
+  restrictions: **Restrict key** to YouTube Data API v3. Add it as secret `YOUTUBE_RESEARCH_API_KEY` (and to
+  `.env`). Then Actions → **research** → Run workflow with `dry_run=1`: expect a "DRY RUN" Telegram message.
 
 ## 4. GitHub repo (≈10 min)
 1. Create a **public** repo `marketing-engine` under `pratapkumar1928` (empty, no README).

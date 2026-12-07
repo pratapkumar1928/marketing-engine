@@ -1,0 +1,68 @@
+name: research
+# Weekly trend research (docs/superpowers/specs/2026-12-07-trend-research-design.md): top niche YouTube Shorts ->
+# hook/idea bank, 1-3 gated research recipes, "formats we can't make yet" report on Telegram.
+# Own concurrency group: sharing run.yml's would let GitHub cancel queued posting runs.
+# GitHub registers a workflow when a push changes its file: if Actions lists none, touch this file.
+on:
+  schedule:
+    - cron: "0 14 * * 1"  # Mondays 09:00 EST / 10:00 EDT
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = full pipeline, commit nothing, message headed DRY RUN; 0 = real run"
+        default: "1"
+        required: true
+
+concurrency:
+  group: engine-research
+  cancel-in-progress: false
+
+permissions:
+  contents: write  # commits research/, state/<app>/hooks.json, state/<app>/research_hooks.json, apps/<app>/recipes/
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install
+        run: |
+          pip install .
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+      - name: Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Research
+        env:
+          ENGINE_SECRETS: ${{ toJSON(secrets) }}
+          DRY: ${{ inputs.dry_run || '0' }}  # the weekly schedule is a real run
+          HYPERFRAMES_BROWSER_PATH: /usr/bin/google-chrome
+        run: |
+          if [ "$DRY" = "1" ]; then python -m engine.main research --dry-run; else python -m engine.main research; fi
+      - name: Commit research
+        if: inputs.dry_run != '1'
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git add -A apps/*/recipes
+          git add -A research 2>/dev/null || true  # absent until a week finds videos
+          git add state/*/hooks.json 2>/dev/null || true
+          git add state/*/research_hooks.json 2>/dev/null || true
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "research: $(date -u +%F)"
+          for i in 1 2 3; do
+            git push origin "HEAD:$BRANCH" && exit 0
+            git pull --rebase origin "$BRANCH" || { git rebase --abort; exit 1; }
+          done
+          exit 1

@@ -29,6 +29,16 @@ state/<app>/ledger.jsonl   append-only post log (committed by the bot)
 | `music` | `engine/music/<name>.py: make_track(seconds, out, *, seed) -> Path` | `synth` (original, no licence) |
 | `renderer` | `engine/renderer/<name>.py: stage_assets(...)`, `build_html(recipe, copy, content, app, srcs)`, `render(html, files, workdir, out, version)` | `hyperframes` |
 | `publishers` | `engine/publishers/<name>.py: publish(video, caption, app, *, http) -> Published` (raises `PublishError`) | `youtube`, `tiktok`, `instagram` (also `facebook`, off) |
+| `video_understanding` | `engine/llm/<name>.py: watch(url, prompt, schema, *, model) -> dict` | `gemini` (reads public YouTube URLs) |
+| research source | `engine/research/<name>.py: fetch(terms, since, *, exclude, n, http) -> [{video_id, url, title, views, duration_s}]` (raises `ResearchError`) | `youtube_shorts` |
+
+## Trend research (weekly, `research.yml`)
+
+Mondays: the top recent Shorts for each app's `research:` terms (`copy/keywords.yaml`) are watched by Gemini and
+broken down. Out come a hook/idea bank (`state/<app>/hooks.json`, fed to the copywriter as style guidance),
+up to 3 research recipes from the existing blocks (`apps/<app>/recipes/research_*.json`, ~10% of slots, promoted
+when they beat the median seed recipe, retired to `recipes/retired/`), and a Telegram report including formats we
+can't render yet. `python -m engine.main research --dry-run` runs it all without writing files.
 
 ## Recipes
 
