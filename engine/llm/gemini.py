@@ -17,16 +17,25 @@ def _upper_types(schema):
     return schema
 
 
-def generate(prompt: str, schema: dict, *, model: str, http=requests) -> dict:
+def _send(parts: list[dict], schema: dict, model: str, http, timeout: int) -> dict:
     body = {
-        "contents": [{"parts": [{"text": prompt}]}],
+        "contents": [{"parts": parts}],
         "generationConfig": {"responseMimeType": "application/json", "responseSchema": _upper_types(schema)},
     }
     try:
         r = http.post(URL.format(model=model), headers={"x-goog-api-key": secret("GEMINI_API_KEY")},
-                      json=body, timeout=90)
+                      json=body, timeout=timeout)
         r.raise_for_status()
         text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
     except Exception as e:  # noqa: BLE001 - re-raise without message, which may carry the key
         raise RuntimeError(f"gemini call failed: {type(e).__name__}") from None
     return json.loads(text)  # JSONDecodeError is a ValueError: the caller counts it as a failed attempt
+
+
+def generate(prompt: str, schema: dict, *, model: str, http=requests) -> dict:
+    return _send([{"text": prompt}], schema, model, http, 90)
+
+
+def watch(url: str, prompt: str, schema: dict, *, model: str, http=requests) -> dict:
+    """video_understanding slot: Gemini watches a public YouTube URL and answers in JSON."""
+    return _send([{"file_data": {"file_uri": url}}, {"text": prompt}], schema, model, http, 300)

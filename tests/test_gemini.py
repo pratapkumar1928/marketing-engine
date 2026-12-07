@@ -68,3 +68,30 @@ def test_slot_getter_binds_model(monkeypatch):
     monkeypatch.setattr(gemini, "generate", lambda p, s, *, model, **kw: seen.update(model=model) or {})
     get_llm({"provider": "gemini", "model": "m9"})("p", {})
     assert seen["model"] == "m9"
+
+
+URL = "https://www.youtube.com/shorts/abc123"
+
+
+def test_watch_sends_video_uri_part():
+    http = FakeHTTP(ok('{"format": "x"}'))
+    assert gemini.watch(URL, "p", {"type": "object"}, model="m1", http=http) == {"format": "x"}
+    url, kw = http.calls[0]
+    parts = kw["json"]["contents"][0]["parts"]
+    assert parts[0] == {"file_data": {"file_uri": URL}} and parts[1] == {"text": "p"}
+    assert KEY not in url and kw["headers"]["x-goog-api-key"] == KEY and "m1:generateContent" in url
+
+
+def test_watch_error_hides_key():
+    http = FakeHTTP(exc=requests.ConnectionError(f"failed for key={KEY}"))
+    with pytest.raises(RuntimeError) as e:
+        gemini.watch(URL, "p", {}, model="m1", http=http)
+    assert KEY not in str(e.value) and e.value.__cause__ is None
+
+
+def test_get_watch_binds_model(monkeypatch):
+    from engine.llm import get_watch
+    seen = {}
+    monkeypatch.setattr(gemini, "watch", lambda u, p, s, *, model, **kw: seen.update(model=model, url=u) or {})
+    get_watch({"provider": "gemini", "model": "m7"})(URL, "p", {})
+    assert seen == {"model": "m7", "url": URL}
