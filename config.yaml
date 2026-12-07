@@ -1,5 +1,6 @@
 # The switchboard: which provider fills each slot. Swap a provider = change a name here.
 llm: {provider: gemini, model: gemini-3.8-flash}   # same default as social-engine
+video_understanding: {provider: gemini, model: gemini-3.8-flash}   # watches YouTube URLs (trend research)
 broll: {provider: pixabay}   # pexels code kept; Pexels paused new API keys (Nov 2026)
 music: {provider: synth}
 renderer: {provider: hyperframes, version: "0.8.106"}

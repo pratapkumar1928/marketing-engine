@@ -21,7 +21,7 @@ Copy that folder, then fill it in:
   with the source file on each line. Never add numbers, ratings, awards or features that aren't stated.
   The first fact appears on every end card, so make it the strongest plain one (for example "Free on Google Play.").
 - `copy/style.md`: voice, target viewer, what jokes are off-limits.
-- `copy/hashtags.yaml`: 8–15 niche tags. `copy/keywords.yaml`: 5–8 b-roll search phrases.
+- `copy/hashtags.yaml`: 8–15 niche tags. `copy/keywords.yaml`: `broll:` 5–8 b-roll search phrases, `research:` 3–6 niche terms for weekly YouTube Shorts research.
 - `app.yaml`: name, store_url (with no tracking), bio_link with `utm_source={platform}`, brand colors from the app's
   theme, icon in `brand/icon.png`, and the `youtube` secret names `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`,
   `<SLUG>_YOUTUBE_REFRESH_TOKEN` (`meta` names only if it will use Instagram/Facebook). Keep **every platform `enabled: false`**.

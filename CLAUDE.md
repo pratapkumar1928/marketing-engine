@@ -4,8 +4,8 @@ Zero-touch short-video marketing for Pratap's apps (ScrollSmack first). Public r
 Publishing: **YouTube Shorts + TikTok inbox drafts + Instagram Reels**. Meta disabled the ScrollSmack Instagram on 2026-11-21 and
 reinstated it 2026-11-30; never create a replacement account if it's disabled again. The facebook publisher stays but is off.
 Spec: `docs/superpowers/specs/2026-11-24-marketing-engine-design.md`. Plan 1 (core):
-`docs/superpowers/plans/2026-11-24-marketing-engine-core.md`. Plans 2 (trend research → recipes) and
-3 (YouTube + TikTok + audits) are not built yet. Analytics loop: `docs/superpowers/plans/2026-11-29-analytics-loop.md` (built).
+`docs/superpowers/plans/2026-11-24-marketing-engine-core.md`. Plan 3 (YouTube + TikTok + audits) is not built yet.
+Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-design.md`, plan `docs/superpowers/plans/2026-12-07-trend-research.md` (built). Analytics loop: `docs/superpowers/plans/2026-11-29-analytics-loop.md` (built).
 
 ## Rules that are easy to break
 - **The `publishing` ledger line is written (fsync'd) before any post-creating network call.** Never reorder it.
@@ -37,7 +37,9 @@ Spec: `docs/superpowers/specs/2026-11-24-marketing-engine-design.md`. Plan 1 (co
   else takes the sharpest landscape one, which `object-fit: cover` crops to 9:16. `.env` is read only from the repo root and never on Actions.
 - Workflows: `schedule` + `workflow_dispatch` only. GitHub drops most `*/30` crons, so the gridbot VM's `me-tick.timer`
   dispatches `run.yml` with `dry_run=auto` every 30 min (`deploy/vm-tick/`; token = Actions-only PAT, never Contents). **Never `pull_request_target`.** Every `uses:` is pinned to a
-  full SHA. Only `run.yml` has `contents: write` (ledger commit).
+  full SHA. Only `run.yml` (ledger) and `research.yml` (research files, hook bank, research recipes) have
+  `contents: write`. `research.yml` uses its own concurrency group `engine-research`: sharing `engine-run` would let
+  GitHub cancel queued posting runs.
 - **Roast lines are verbatim from ScrollSmack's `strings.xml`** via `tools/sync_roasts.py` → `copy/roasts.yaml`.
   Never generated, never edited by hand. The renderer reads them from the content item, not from AI copy.
 - **AI copy may only claim what `facts.yaml` says.** `copywriter.check_claims` fails closed on any malformed
@@ -61,6 +63,19 @@ Spec: `docs/superpowers/specs/2026-11-24-marketing-engine-design.md`. Plan 1 (co
   there are ≥ 5 measured videos and ≥ 3 for that recipe. Every 5 measurements Gemini writes one lesson
   (≤ 160 chars) to `state/<app>/lessons.jsonl`; the newest 8 go into the copywriter prompt as **style guidance,
   never facts** (the claim checker is unchanged). TikTok isn't measured (inbox drafts have no stats).
+- **Trend research** (`engine/trends.py`, `engine/trend_recipes.py`, `research.yml`, weekly): YouTube Shorts only
+  (TikTok has no trend API; Instagram hashtag search needs Meta's "Instagram Public Content Access" review: error #10).
+  **YouTube API data (titles, view counts) is never committed** (policy: no storage > 30 days): `research/<app>/*.json`
+  holds video ids + Gemini's abstract fields only; `hook_text` lives in `state/<app>/research_hooks.json`, pruned to
+  30 days, only for the copywriter's originality gate (hook ratio ≥ 0.6 vs a researched hook = rejected).
+  The bank (`state/<app>/hooks.json`) is third-party-derived: `copywriter.valid_trend_entry` re-validates it on read
+  (no formatting, links, @handles) and it's `<copy>`-fenced in the prompt. Style guidance, never facts.
+  Research recipes: only existing blocks, ≤ 2 new `line:` keys, ≤ 3 active sharing ~10% of slots, and new ones only
+  fill free places (so each lives long enough to be measured); promoted (`source: research-promoted`, weight 1) when
+  ≥ 3 measured videos score ≥ the median seed; retired to `recipes/retired/` (not loaded) when measured below it,
+  older than 4 weeks, or "render failed" in 2 distinct live slots (`_run_app` skips those at once). Ids are never
+  reused. Gemini gets `watch?v=` URLs (its documented YouTube input), Telegram the `/shorts/` links. Key: `YOUTUBE_RESEARCH_API_KEY`
+  from a **separate** Google Cloud project.
 - GSAP comes from jsDelivr with an SRI hash in `renderer/base.html.tpl`; bumping GSAP means recomputing it.
 - The renderer retries once with `--experimental-fast-capture=false` (known HyperFrames + system Chrome fix).
 - GitHub disables scheduled workflows in public repos after 60 days without activity. The bot's ledger

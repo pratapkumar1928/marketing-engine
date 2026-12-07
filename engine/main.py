@@ -3,6 +3,7 @@
   python -m engine.main run [--now ISO]     post every due slot (DRY_RUN=1 unless DRY_RUN=0)
   python -m engine.main report [--day ISO]  send the daily Telegram summary
   python -m engine.main learn               measure 3+ day old Shorts, maybe write a lesson
+  python -m engine.main research [--dry-run] weekly trend research (dry run: full pipeline, no files written)
   python -m engine.main check-app <name> [--preview N]
 
 Safety rules (do not reorder): the `publishing` line is on disk before any network call; a stale
@@ -18,10 +19,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-import yaml
-
-from engine import copywriter, learn
-from engine.config import app_file, list_apps, load_app, load_config
+from engine import copywriter, learn, trend_recipes
+from engine.config import app_file, keywords, list_apps, load_app, load_config
 from engine.ledger import append, read, recent
 from engine.planner import plan_slot
 from engine.recipes import load_recipes, pool
@@ -114,8 +113,7 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
     copy = deps.write_copy(plan, recipe, app, content, deps.llm, recent(events, "caption_text", 200))
     broll = None
     if any(b.get("bg") == "broll" for b in recipe["beats"]):
-        keywords = yaml.safe_load((Path(app["dir"]) / "copy" / "keywords.yaml").read_text(encoding="utf-8"))
-        broll = deps.broll(deps.rng.choice(keywords), Path(root) / "cache" / "broll", rng=deps.rng)
+        broll = deps.broll(deps.rng.choice(keywords(app, "broll")), Path(root) / "cache" / "broll", rng=deps.rng)
     seconds = sum(8.0 if b["dur"] == "clip" else float(b["dur"]) for b in recipe["beats"]) + 0.5
     music = deps.music(seconds, Path(root) / "cache" / "music" / f"{app['slug']}_{slot.slot_id.replace('#', '_')}.wav",
                        seed=deps.rng.randrange(1 << 30))
@@ -141,6 +139,8 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
         if not plats:
             continue
         recipes = load_recipes(root, app)
+        bad = trend_recipes.failing(events, {r["id"] for r in recipes if r.get("source") == "research"})
+        recipes = [r for r in recipes if r["id"] not in bad]  # research recipes that keep failing to render
         if not recipes:
             log.warning("%s: no usable recipes", slug)
             return written
@@ -208,6 +208,18 @@ def real_deps(root: Path) -> Deps:
                 checkpoint=checkpoint)
 
 
+def _research(dry_run: bool) -> int:
+    from engine import llm, research, trend_recipes, trends
+    from engine.report import send
+    cfg = load_config(ROOT)
+    now = datetime.now(timezone.utc)
+    deps = real_deps(ROOT)
+    return trends.run_research(
+        ROOT, now, fetch=research.get("youtube_shorts").fetch, watch=llm.get_watch(cfg["video_understanding"]),
+        llm=llm.get(cfg["llm"]), send=send, dry_run=dry_run,
+        render_check_for=lambda app: trend_recipes.default_render_check(ROOT, app, deps, now))
+
+
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):  # model output can be any script; never crash on a cp1252 console
         if hasattr(stream, "reconfigure"):
@@ -220,6 +232,8 @@ def main(argv=None) -> int:
     rep = sub.add_parser("report")
     rep.add_argument("--day")
     sub.add_parser("learn")
+    rs = sub.add_parser("research")
+    rs.add_argument("--dry-run", action="store_true")
     ca = sub.add_parser("check-app")
     ca.add_argument("name")
     ca.add_argument("--preview", type=int, default=0)
@@ -238,6 +252,8 @@ def main(argv=None) -> int:
         return report.main(ROOT, a.day)
     if a.cmd == "learn":
         return learn.main(ROOT, datetime.now(timezone.utc))
+    if a.cmd == "research":
+        return _research(a.dry_run)
     if a.cmd == "check-app":
         from engine import checkapp
         return checkapp.main(ROOT, a.name, a.preview)

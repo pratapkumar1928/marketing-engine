@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from engine.config import app_file, load_app, load_config
+from engine.config import app_file, keywords, load_app, load_config
 from engine.recipes import load_recipes, pool
 from engine.types import CopyRejected, Slot
 
@@ -47,8 +47,10 @@ def check_app(root: Path, name: str) -> list[str]:
         problems.append("facts.yaml: need at least 5 facts (each with a safe id and text)")
     if len(_list(d / "copy" / "hashtags.yaml")) < 5:
         problems.append("copy/hashtags.yaml: need at least 5 hashtags")
-    if len(_list(d / "copy" / "keywords.yaml")) < 3:
+    if len(keywords(app, "broll")) < 3:
         problems.append("copy/keywords.yaml: need at least 3 b-roll keywords")
+    if len(keywords(app, "research")) < 2:
+        problems.append("copy/keywords.yaml: need at least 2 research terms")
     style = d / "copy" / "style.md"
     if not style.is_file() or not style.read_text(encoding="utf-8").strip():
         problems.append("copy/style.md: missing or empty")

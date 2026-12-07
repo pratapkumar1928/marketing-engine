@@ -293,3 +293,38 @@ def test_post_events_carry_hook(root):
     run(root, NOW, deps=fake_deps(root, calls), dry_run=True)
     posts = [e for e in ledger(root) if e["event"] == "dry_run"]
     assert posts and all(e["hook"] == "h" for e in posts)
+
+
+def test_run_app_skips_failing_research_recipe(root):
+    import json
+    beats = [{"block": "hook_text", "dur": 2.5, "bg": "broll", "text": "hook"},
+             {"block": "fact", "dur": 3, "text": "content"}, {"block": "end_card", "dur": 2}]
+    (root / "apps" / "demo" / "recipes").mkdir()
+    (root / "apps" / "demo" / "recipes" / "research_x.json").write_text(json.dumps(
+        {"id": "research_x", "content": "fact", "weight": 1000, "source": "research", "beats": beats}))
+    from engine.ledger import append
+    for slot in ("old#0", "old#1"):
+        append(root / "state" / "demo" / "ledger.jsonl", {"ts": "2026-12-01T00:00:00+00:00", "app": "demo",
+               "slot_id": slot, "platform": "instagram", "event": "dropped", "recipe": "research_x",
+               "error": "render failed: RuntimeError"})
+    c = Calls()
+    run(root, NOW, deps=fake_deps(root, c), dry_run=True)
+    assert c.rendered and "research_x" not in c.rendered
+
+
+def test_research_cli_wires_real_deps(monkeypatch):
+    from engine import main as m
+    from engine import trends
+    seen = {}
+
+    def fake_run(root, now, *, fetch, watch, llm, render_check_for, send, dry_run):
+        seen.update(dry_run=dry_run, fetch=fetch, send=send, render_check_for=render_check_for)
+        return 0
+    monkeypatch.setattr(trends, "run_research", fake_run)
+    monkeypatch.setattr(m, "real_deps", lambda root: "DEPS")
+    assert m.main(["research", "--dry-run"]) == 0
+    from engine.report import send
+    from engine.research import youtube_shorts
+    assert seen["dry_run"] is True and seen["fetch"] is youtube_shorts.fetch and seen["send"] is send
+    assert callable(seen["render_check_for"])
+    assert m.main(["research"]) == 0 and seen["dry_run"] is False
