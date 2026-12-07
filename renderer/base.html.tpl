@@ -13,12 +13,13 @@
       #root { position: relative; width: 1080px; height: 1920px; background: var(--bg); }
       .clip { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
       .bgvid { object-fit: cover; }
-      .scrim { background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 45%, rgba(0,0,0,.65) 100%); }
+      .scrim { background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.45) 45%, rgba(0,0,0,.7) 100%); }
       .bg-dark { background: var(--bg); }
       .floor-fade { background: linear-gradient(180deg, rgba(0,0,0,0) 70%, rgba(0,0,0,1) 86%); }
       .display { font-family: "@@DISPLAY@@", sans-serif; line-height: 1.14; letter-spacing: -1px; }
       .txt { position: absolute; text-align: center; text-wrap: balance; }
       .hook { color: var(--text); text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+      .hook .w { display: inline-block; }
       .beat { color: var(--text); text-shadow: 0 4px 24px rgba(0,0,0,.6); }
       .fact { color: var(--accent2); text-shadow: 0 4px 24px rgba(0,0,0,.6); }
       .cap { background: rgba(0,0,0,.72); padding: 18px 26px; border-radius: 14px; font-weight: 700; font-size: 48px; line-height: 1.25; color: #fff; }

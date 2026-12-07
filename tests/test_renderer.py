@@ -47,7 +47,7 @@ def test_broll_video_present_when_available():
 
 def test_total_duration_matches_recipe():
     h = build_html(recipe("roast_card"), COPY, ROAST, APP, SRCS)
-    assert 'data-duration="8.6"' in h  # 2.6 + 4.2 + 1.8 on the root
+    assert 'data-duration="7.2"' in h  # 2.2 + 3.4 + 1.6 on the root
     assert [round(d, 2) for _b, _t, d in timeline(recipe("clip_remix"), CLIP)] == [7.93, 1.8]
 
 

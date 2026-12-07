@@ -80,18 +80,22 @@ def _text_block(cls: str, top: int, sizes) -> callable:
         js = ""
         if text:
             size = _fit(text, sizes)
+            words = cls == "hook"  # hooks pop in word by word: motion in the first second stops the thumb
+            inner = " ".join(f'<span class="w">{_e(w)}</span>' for w in text.split()) if words else _e(text)
             html_ += (f'      <div id="c{i}" class="clip" data-start="{t0}" data-duration="{dur}" data-track-index="3"><div>'
                       f'<span id="t{i}" class="txt display {cls}" style="left:{L}px;top:{top}px;width:{W}px;font-size:{size}px">'
-                      f'{_e(text)}</span></div></div>\n')
-            js = _enter(f"#t{i}", t0, beat.get("transition", "cut"))
+                      f'{inner}</span></div></div>\n')
+            js = (f'tl.fromTo("#t{i} .w", {{ opacity: 0, scale: 1.6 }}, {{ opacity: 1, scale: 1, duration: 0.14, '
+                  f'stagger: 0.09, ease: "back.out(2)" }}, {t0});' if words
+                  else _enter(f"#t{i}", t0, beat.get("transition", "cut")))
         return html_, js, ""
     return block
 
 
-block_hook_text = _text_block("hook", 560, (96, 80, 64))
-block_text_beat = _text_block("beat", 640, (76, 64, 54))
-block_fact = _text_block("fact", 600, (72, 60, 50))
-block_broll = _text_block("hook", 560, (96, 80, 64))
+block_hook_text = _text_block("hook", 620, (132, 112, 92))
+block_text_beat = _text_block("beat", 660, (104, 88, 72))
+block_fact = _text_block("fact", 620, (96, 80, 66))
+block_broll = _text_block("hook", 620, (132, 112, 92))
 
 
 def block_app_overlay(i, beat, t0, dur, ctx):
@@ -102,7 +106,7 @@ def block_app_overlay(i, beat, t0, dur, ctx):
     src = re.sub(r"<!--.*?-->", "", partial.read_text(encoding="utf-8"), flags=re.S)
     headline = c.get("headline", "")
     values = {"persona": _e(c.get("persona")), "headline": _e(headline), "subtitle": _e(c.get("subtitle")),
-              "headline_size": "96" if len(headline) <= 18 else "76", "t": str(t0)}
+              "headline_size": "128" if len(headline) <= 14 else "112" if len(headline) <= 22 else "92", "t": str(t0)}
     src = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), ""), src)
     css = "\n".join(re.findall(r"<style>(.*?)</style>", src, flags=re.S))
     js = "\n".join(re.findall(r"<script data-timeline>(.*?)</script>", src, flags=re.S))
