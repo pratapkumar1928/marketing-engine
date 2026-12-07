@@ -94,3 +94,102 @@ def test_save_bank_writes_state_file(tmp_path):
     trends.save_bank(tmp_path, "app", NOW, {"patterns": ["p"], "ideas": ["i"]})
     data = json.loads((tmp_path / "state" / "app" / "hooks.json").read_text())
     assert data == {"ts": NOW.isoformat(), "patterns": ["p"], "ideas": ["i"]}
+
+
+# ---- Task 7: gaps, message, run_research ----
+import shutil  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import pytest  # noqa: E402
+import yaml  # noqa: E402
+
+from engine.research import ResearchError  # noqa: E402
+
+ROOT = Path(__file__).parent.parent
+
+
+def test_gaps_threshold_three():
+    bds = [bd("pov_skit", vid=f"p{i}") for i in range(3)] + [bd("split_screen", vid=f"s{i}") for i in range(2)]
+    bds += [bd("text_over_broll", vid=f"t{i}") for i in range(4)]
+    g = trends.gaps(bds)
+    assert g == [{"format": "pov_skit", "count": 3, "examples": [b["url"] for b in bds[:3]]}]
+
+
+def test_message_dry_run_header_and_limit():
+    m = trends.message("demo", 9, {"patterns": ["a", "b", "c", "d"], "ideas": []},
+                       {"added": ["research_1"], "retired": [], "promoted": []}, ["proposal 2: dup"],
+                       [{"format": "pov_skit", "count": 3, "examples": ["u1"]}], dry_run=True)
+    assert m.splitlines()[0] == "DRY RUN" and "9" in m and "a" in m and "d" not in m.split("Top hook patterns")[1].split("\n\n")[0]
+    assert "research_1" in m and "proposal 2: dup" in m and "pov_skit" in m and "u1" in m
+    big = trends.message("demo", 1, {"patterns": [], "ideas": []}, {"added": [], "retired": [], "promoted": []},
+                         ["x" * 300] * 50, [], dry_run=False)
+    assert len(big) <= 4000 and not big.startswith("DRY RUN")
+
+
+@pytest.fixture
+def rroot(tmp_path):
+    shutil.copytree(ROOT / "recipes", tmp_path / "recipes")
+    d = tmp_path / "apps" / "demo"
+    (d / "copy").mkdir(parents=True)
+    (d / "app.yaml").write_text(yaml.safe_dump({"name": "Demo"}))
+    (d / "facts.yaml").write_text(yaml.safe_dump([{"id": f"f{i}", "text": f"fact {i}"} for i in range(5)]))
+    (d / "copy" / "keywords.yaml").write_text(yaml.safe_dump({"broll": ["a"], "research": ["doomscrolling"]}))
+    return tmp_path
+
+
+BEATS = [{"block": "hook_text", "dur": 2.0, "bg": "broll", "text": "hook"},
+         {"block": "fact", "dur": 2.5, "text": "content"}, {"block": "broll", "dur": 2.0, "bg": "broll"},
+         {"block": "end_card", "dur": 1.6}]
+
+
+class World:
+    def __init__(self, cands=2, fetch_error=False):
+        self.sent, self.cands, self.fetch_error = [], cands, fetch_error
+
+    def fetch(self, terms, since, *, exclude, n=10):
+        if self.fetch_error:
+            raise ResearchError("yt search failed: HTTPError 403")
+        return [cand(f"v{i}") for i in range(self.cands)]
+
+    def watch(self, url, prompt, schema):
+        return {k: v for k, v in bd().items() if k not in ("video_id", "url")}
+
+    def llm(self, prompt, schema):
+        if "patterns" in schema["properties"]:
+            return {"patterns": ["callout + time"], "ideas": ["2am spiral"]}
+        return {"recipes": [{"content": "fact", "beats": BEATS}]}
+
+    def run(self, root, dry_run=False):
+        return trends.run_research(root, NOW, fetch=self.fetch, watch=self.watch, llm=self.llm,
+                                   render_check_for=lambda app: (lambda c: None), send=self.sent.append,
+                                   dry_run=dry_run)
+
+
+def test_full_run_writes_files(rroot):
+    w = World()
+    assert w.run(rroot) == 0
+    assert (rroot / "research" / "demo" / "2026-12-07.json").is_file()
+    assert json.loads((rroot / "state" / "demo" / "hooks.json").read_text())["patterns"] == ["callout + time"]
+    assert trends.load_hook_texts(rroot, "demo") == ["you said one more video"] * 2
+    assert (rroot / "apps" / "demo" / "recipes" / "research_20261207_1.json").is_file()
+    assert len(w.sent) == 1 and "research_20261207_1" in w.sent[0]
+
+
+def test_dry_run_writes_nothing_but_sends(rroot):
+    w = World()
+    w.run(rroot, dry_run=True)
+    assert not (rroot / "research").exists() and not (rroot / "state").exists()
+    assert not (rroot / "apps" / "demo" / "recipes").exists()
+    assert w.sent[0].startswith("DRY RUN")
+
+
+def test_zero_videos_writes_nothing(rroot):
+    w = World(cands=0)
+    assert w.run(rroot) == 0
+    assert not (rroot / "research").exists() and "no new videos" in w.sent[0]
+
+
+def test_fetch_error_reported_not_raised(rroot):
+    w = World(fetch_error=True)
+    assert w.run(rroot) == 0
+    assert "yt search failed: HTTPError 403" in w.sent[0] and not (rroot / "research").exists()

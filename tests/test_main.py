@@ -310,3 +310,21 @@ def test_run_app_skips_failing_research_recipe(root):
     c = Calls()
     run(root, NOW, deps=fake_deps(root, c), dry_run=True)
     assert c.rendered and "research_x" not in c.rendered
+
+
+def test_research_cli_wires_real_deps(monkeypatch):
+    from engine import main as m
+    from engine import trends
+    seen = {}
+
+    def fake_run(root, now, *, fetch, watch, llm, render_check_for, send, dry_run):
+        seen.update(dry_run=dry_run, fetch=fetch, send=send, render_check_for=render_check_for)
+        return 0
+    monkeypatch.setattr(trends, "run_research", fake_run)
+    monkeypatch.setattr(m, "real_deps", lambda root: "DEPS")
+    assert m.main(["research", "--dry-run"]) == 0
+    from engine.report import send
+    from engine.research import youtube_shorts
+    assert seen["dry_run"] is True and seen["fetch"] is youtube_shorts.fetch and seen["send"] is send
+    assert callable(seen["render_check_for"])
+    assert m.main(["research"]) == 0 and seen["dry_run"] is False

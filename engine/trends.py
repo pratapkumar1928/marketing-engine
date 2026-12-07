@@ -121,3 +121,80 @@ def save_bank(root: Path, slug: str, now: datetime, bank: dict) -> None:
     p = Path(root) / "state" / slug / "hooks.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps({"ts": now.isoformat(), **bank}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+GAP_MIN, WINDOW_DAYS, MSG_LIMIT = 3, 14, 4000
+
+
+def gaps(breakdowns: list[dict]) -> list[dict]:
+    """Formats we can't render yet that keep showing up: for Pratap to pick a block to build by hand."""
+    by: dict[str, list[str]] = {}
+    for b in breakdowns:
+        if b["format"] not in MAPPABLE:
+            by.setdefault(b["format"], []).append(b["url"])
+    out = [{"format": f, "count": len(u), "examples": u[:3]} for f, u in by.items() if len(u) >= GAP_MIN]
+    return sorted(out, key=lambda g: g["count"], reverse=True)
+
+
+def message(slug: str, n_videos: int, bank: dict, recipe_result: dict, dropped: list[str], gap_list: list[dict],
+            *, dry_run: bool) -> str:
+    parts = [f"Trend research: {slug}", f"Videos analysed: {n_videos}"]
+    if dry_run:
+        parts.insert(0, "DRY RUN")
+    if bank.get("patterns"):
+        parts.append("Top hook patterns:\n" + "\n".join(f"- {p}" for p in bank["patterns"][:3]))
+    for key, label in (("added", "Recipes added"), ("promoted", "Promoted"), ("retired", "Retired")):
+        if recipe_result.get(key):
+            parts.append(f"{label}: " + ", ".join(recipe_result[key]))
+    if gap_list:
+        parts.append("Formats we can't make yet:\n" + "\n".join(
+            f"- {g['format']} ({g['count']} videos): " + " ".join(g["examples"]) for g in gap_list))
+    if dropped:
+        parts.append("Dropped:\n" + "\n".join(f"- {d[:200]}" for d in dropped))
+    return "\n\n".join(parts)[:MSG_LIMIT]
+
+
+def run_research(root: Path, now: datetime, *, fetch, watch, llm, render_check_for, send, dry_run: bool) -> int:
+    """Weekly, per app. Never raises: an app's failure is reported and the next app runs."""
+    from engine.config import keywords, list_apps, load_app
+    from engine.recipes import load_recipes
+    from engine.research import ResearchError
+    from engine import trend_recipes as tr
+    head = "DRY RUN\n\n" if dry_run else ""
+    for slug in list_apps(root):
+        try:
+            app = load_app(root, slug)
+            terms = keywords(app, "research")
+            if not terms:
+                continue
+            try:
+                cands = fetch(terms, now - timedelta(days=WINDOW_DAYS), exclude=seen_ids(root, slug))
+            except ResearchError as e:
+                send(f"{head}Trend research: {slug}\n\nSearch failed: {e}")
+                continue
+            breakdowns = analyse(cands, watch) if cands else []
+            if not breakdowns:
+                send(f"{head}Trend research: {slug}\n\nno new videos to analyse this week "
+                     f"({len(cands)} found, 0 analysed)")
+                continue
+            bank = build_bank(breakdowns, llm)
+            proposals, dropped = tr.propose(breakdowns, load_recipes(root, app), llm, now.date())
+            check, passed = render_check_for(app), []
+            for c in proposals:
+                reason = tr.gate(root, app, c, check)
+                (dropped.append(f"{c['id']}: {reason}") if reason else passed.append(c))
+            result = {"added": [c["id"] for c in passed], "retired": [], "promoted": []}
+            if not dry_run:
+                save_breakdowns(root, slug, now.date(), breakdowns)
+                save_hook_texts(root, slug, now, breakdowns)
+                if bank["patterns"] or bank["ideas"]:  # an empty week keeps last week's bank
+                    save_bank(root, slug, now, bank)
+                result = tr.rotate(root, app, passed, now)
+            send(message(slug, len(breakdowns), bank, result, dropped, gaps(breakdowns), dry_run=dry_run))
+        except Exception as e:  # noqa: BLE001 - one app must not stop the others; type only (may hold secrets)
+            log.error("research %s failed: %s", slug, type(e).__name__)
+            try:
+                send(f"{head}Trend research: {slug}\n\nfailed: {type(e).__name__}")
+            except Exception:  # noqa: BLE001
+                pass
+    return 0

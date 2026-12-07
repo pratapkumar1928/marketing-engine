@@ -3,6 +3,7 @@
   python -m engine.main run [--now ISO]     post every due slot (DRY_RUN=1 unless DRY_RUN=0)
   python -m engine.main report [--day ISO]  send the daily Telegram summary
   python -m engine.main learn               measure 3+ day old Shorts, maybe write a lesson
+  python -m engine.main research [--dry-run] weekly trend research (dry run: full pipeline, no files written)
   python -m engine.main check-app <name> [--preview N]
 
 Safety rules (do not reorder): the `publishing` line is on disk before any network call; a stale
@@ -207,6 +208,18 @@ def real_deps(root: Path) -> Deps:
                 checkpoint=checkpoint)
 
 
+def _research(dry_run: bool) -> int:
+    from engine import llm, research, trend_recipes, trends
+    from engine.report import send
+    cfg = load_config(ROOT)
+    now = datetime.now(timezone.utc)
+    deps = real_deps(ROOT)
+    return trends.run_research(
+        ROOT, now, fetch=research.get("youtube_shorts").fetch, watch=llm.get_watch(cfg["video_understanding"]),
+        llm=llm.get(cfg["llm"]), send=send, dry_run=dry_run,
+        render_check_for=lambda app: trend_recipes.default_render_check(ROOT, app, deps, now))
+
+
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):  # model output can be any script; never crash on a cp1252 console
         if hasattr(stream, "reconfigure"):
@@ -219,6 +232,8 @@ def main(argv=None) -> int:
     rep = sub.add_parser("report")
     rep.add_argument("--day")
     sub.add_parser("learn")
+    rs = sub.add_parser("research")
+    rs.add_argument("--dry-run", action="store_true")
     ca = sub.add_parser("check-app")
     ca.add_argument("name")
     ca.add_argument("--preview", type=int, default=0)
@@ -237,6 +252,8 @@ def main(argv=None) -> int:
         return report.main(ROOT, a.day)
     if a.cmd == "learn":
         return learn.main(ROOT, datetime.now(timezone.utc))
+    if a.cmd == "research":
+        return _research(a.dry_run)
     if a.cmd == "check-app":
         from engine import checkapp
         return checkapp.main(ROOT, a.name, a.preview)
