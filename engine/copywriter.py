@@ -95,6 +95,16 @@ def read_lessons(app: dict, n: int = 8) -> list[str]:
     return [str(x.get("text", "")) for x in read(path) if x.get("text")][-n:]
 
 
+TREND_CAPS, TREND_ENTRY_MAX = {"patterns": 12, "ideas": 8}, 120
+_LINKISH = re.compile(r"https?:|www\.|@\w|\b[\w-]+\.(com|net|org|io|app|co|tv|me|ly|gg)\b", re.I)
+
+
+def valid_trend_entry(text: str) -> bool:
+    """Bank entries come from third-party videos (via Gemini): one plain line, no formatting, links or handles."""
+    return (bool(text) and "\n" not in text and len(text) <= TREND_ENTRY_MAX and not _FORMATTING.search(text)
+            and not has_non_latin(text) and not _LINKISH.search(text))
+
+
 def read_trends(app: dict) -> dict:
     """This week's niche hook patterns + ideas (engine/trends.py writes them). Style guidance only, never facts."""
     path = Path(app["dir"]).parents[1] / "state" / app["slug"] / "hooks.json"
@@ -103,7 +113,8 @@ def read_trends(app: dict) -> dict:
     except (OSError, ValueError):
         data = {}
     data = data if isinstance(data, dict) else {}
-    return {k: [str(x) for x in data.get(k) or [] if isinstance(x, str)] for k in ("patterns", "ideas")}
+    return {k: [x.strip() for x in data.get(k) or [] if isinstance(x, str) and valid_trend_entry(x.strip())][:cap]
+            for k, cap in TREND_CAPS.items()}
 
 
 def too_close(hook: str, texts: list[str], ratio: float = ORIGINALITY) -> bool:
@@ -194,7 +205,7 @@ def fix_tags(tags: list[str], allowed: list[str], seed: str) -> list[str]:
 
 
 def _trends_text(t: dict) -> str:
-    lines = [f"- hook pattern: {x}" for x in t["patterns"]] + [f"- idea: {x}" for x in t["ideas"]]
+    lines = [f"- hook pattern: {_fence(x)}" for x in t["patterns"]] + [f"- idea: {_fence(x)}" for x in t["ideas"]]
     return "\n".join(lines) or "(none yet)"
 
 

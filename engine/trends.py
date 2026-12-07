@@ -93,21 +93,14 @@ def load_hook_texts(root: Path, slug: str) -> list[str]:
 
 
 BANK_MAX = {"patterns": 12, "ideas": 8}
-ENTRY_MAX = 120
 BANK_SCHEMA = {"type": "object", "properties": {"patterns": {"type": "array", "items": {"type": "string"}},
                                                 "ideas": {"type": "array", "items": {"type": "string"}}},
                "required": ["patterns", "ideas"]}
 
 
-def _valid_entry(text: str) -> bool:
-    from engine import copywriter
-    return (bool(text) and "\n" not in text and len(text) <= ENTRY_MAX
-            and not copywriter._FORMATTING.search(text) and not copywriter.has_non_latin(text))
-
-
 def build_bank(breakdowns: list[dict], llm) -> dict:
     """Condense the week into abstract hook patterns + ideas. Style guidance for the copywriter, never facts."""
-    from engine.copywriter import _fence
+    from engine.copywriter import _fence, valid_trend_entry
     videos = "\n".join("- " + _fence(f"hook: {b['hook_text']} | pattern: {b['hook_pattern']} | idea: {b['idea']} | "
                                      f"opens on: {b['first_frame']}") for b in breakdowns)
     prompt = (PROMPTS / "trend_bank.md").read_text(encoding="utf-8").format_map({"videos": videos, **BANK_MAX})
@@ -120,7 +113,7 @@ def build_bank(breakdowns: list[dict], llm) -> dict:
     for key, cap in BANK_MAX.items():
         items = raw.get(key) if isinstance(raw, dict) else None
         items = items if isinstance(items, list) else []
-        bank[key] = [t.strip() for t in items if isinstance(t, str) and _valid_entry(t.strip())][:cap]
+        bank[key] = [t.strip() for t in items if isinstance(t, str) and valid_trend_entry(t.strip())][:cap]
     return bank
 
 
