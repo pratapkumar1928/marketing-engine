@@ -8,7 +8,7 @@ platforms:
   youtube: {enabled: true, enabled_on: 2026-11-25, target: 5}
   tiktok: {enabled: true, enabled_on: 2026-11-25, target: 5}  # inbox drafts: TikTok allows 5 pending per 24 h
   # Meta disabled the ScrollSmack Instagram 2026-11-21 and reinstated it 2026-11-30.
-  instagram: {enabled: true, enabled_on: 2026-12-05, target: 5}
+  instagram: {enabled: true, enabled_on: 2026-12-05, target: 5, resume_after: "2026-12-08T18:06:51+00:00"}  # GH token secret re-set
   facebook: {enabled: false, enabled_on: 2026-12-05, target: 5}
 brand:
   colors: {bg: "#000000", accent: "#FF2D2D", accent2: "#FFD400", soft: "#FFB4AB", text: "#FFFFFF", muted: "#B5B5B5"}
