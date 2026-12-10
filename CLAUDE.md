@@ -44,6 +44,8 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   Never generated, never edited by hand. The renderer reads them from the content item, not from AI copy.
 - **AI copy may only claim what `facts.yaml` says.** `copywriter.check_claims` fails closed on any malformed
   checker reply. Copy with non-Latin letters, markdown headings, `<`/`>` or banned phrases is rejected.
+  **No real people's names** (publicity-rights risk): banned in `prompts/copywriter.md`, and the claim checker
+  counts any real person, even in a joke, as an unsupported claim (2026-12-09 caption named David Attenborough).
 - **Safe zone:** all burned-in text inside `SAFE_BOX` (x 80–950, y 220–1536). App overlay partials must
   respect it too (ScrollSmack's panel is 870 px wide for this reason).
 - **YouTube** (`publishers/youtube.py`): refresh token → resumable upload. Unverified Google projects upload public
