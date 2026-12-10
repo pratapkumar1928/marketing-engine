@@ -33,6 +33,11 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   No secret in any log, error or exception: every client re-raises `type(e).__name__` only, `from None`.
   Tokens go in headers (`x-goog-api-key`, `Authorization: OAuth …`), never URLs, except Telegram's (path) and
   Pixabay's (query param, the only way it accepts one), whose errors are swallowed the same way.
+- **Footage clips are made by hand in Google Flow** (Pratap's subscription; no API cost), dropped in
+  `apps/<app>/footage/inbox/` (git-ignored locally via `.git/info/exclude`), then checked (no on-screen text,
+  generic characters, speech as prompted), re-encoded (`libx264 -crf 23`, 720x1280, 24 fps, AAC 96k,
+  `+faststart`, ~1 MB) and listed in `footage/clips.yaml`. Every run checks out the whole library: move
+  footage to release assets once it passes ~500 MB.
 - B-roll is **Pixabay** (Pexels paused new API keys, Nov 2026). Pixabay has few portrait clips: it prefers them,
   else takes the sharpest landscape one, which `object-fit: cover` crops to 9:16. `.env` is read only from the repo root and never on Actions.
 - Workflows: `schedule` + `workflow_dispatch` only. GitHub drops most `*/30` crons, so the gridbot VM's `me-tick.timer`

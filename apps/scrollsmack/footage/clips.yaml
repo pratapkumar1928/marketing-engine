@@ -13,3 +13,13 @@
 - {id: skit_chef, file: skit_chef.mp4, dur: 8.23, desc: "A cooking creator stops mid-recipe and calls out the viewer who never cooks"}
 - {id: skit_workout, file: skit_workout.mp4, dur: 8.53, desc: "A fitness creator stops mid-workout and calls out the viewer watching instead of doing"}
 - {id: skit_couple, file: skit_couple.mp4, dur: 7.93, desc: "A couple on the couch: she gets roasted and types the phrase, he laughs, then his phone goes red", floor: true}
+- {id: persona_alarm_clock, file: persona_alarm_clock.mp4, dur: 8.04, desc: "Animated alarm clock on the nightstand whispers to someone scrolling in bed: it goes off in four hours"}
+- {id: persona_astronaut, file: persona_astronaut.mp4, dur: 8.04, desc: "Animated astronaut on a space station can see one phone screen glowing from orbit and tells its owner to sleep"}
+- {id: persona_sun, file: persona_sun.mp4, dur: 8.04, desc: "Animated sun rises, peeks through the window at someone still scrolling in bed, and asks if they even slept"}
+- {id: skit_commentators, file: skit_commentators.mp4, dur: 8.04, desc: "Two animated sports commentators call a motionless couch scroller like a big game: going for reel number 400"}
+- {id: persona_ghost, file: persona_ghost.mp4, dur: 8.04, desc: "Animated friendly ghost tries to haunt someone frozen on their phone and ends up scared of them instead"}
+- {id: pet_dog, file: pet_dog.mp4, dur: 8.04, desc: "Photoreal golden retriever holding its leash waits for a walk, gives up on the scrolling owner and lies down with a sigh"}
+- {id: call_boss, file: call_boss.mp4, dur: 8.04, desc: "Photoreal video meeting: a manager points out you're not on mute and everyone can hear you scrolling"}
+- {id: call_future_self, file: call_future_self.mp4, dur: 8.04, desc: "Photoreal selfie video call: your future self, forty years older, asks you to put the phone down"}
+- {id: persona_teacher, file: persona_teacher.mp4, dur: 8.04, desc: "Animated strict teacher turns from the chalkboard and calls out the viewer at home who is still scrolling"}
+- {id: plant_wilting, file: plant_wilting.mp4, dur: 8.04, desc: "Animated houseplant dramatically wilts on the windowsill, begging for water while its owner scrolls"}
