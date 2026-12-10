@@ -66,6 +66,7 @@ def test_ig_full_flow_order(video):
     assert out.post_id == "M1" and out.url == "https://www.instagram.com/reel/abc/" and out.platform == "instagram"
     m, url, kw = http.calls[0]
     assert kw["data"]["media_type"] == "REELS" and kw["data"]["upload_type"] == "resumable"
+    assert kw["data"]["is_ai_generated"] == "true"
     assert kw["data"]["caption"] == "cap #tag"
     up = http.calls[1][2]
     assert up["headers"]["offset"] == "0" and up["headers"]["file_size"] == "10" and up["data"] == b"0123456789"
