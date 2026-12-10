@@ -16,7 +16,8 @@ def publish(video: Path, caption: str, app: dict, *, http=requests, sleep=time.s
     c = creds(app)
     tok, ig = c["token"], c["ig"]
     cid = call(http, "POST", f"{GRAPH}/{ig}/media", token=tok, creates_post=False, step="ig container",
-               data={"media_type": "REELS", "upload_type": "resumable", "caption": caption})["id"]
+               data={"media_type": "REELS", "upload_type": "resumable", "caption": caption,
+                     "is_ai_generated": "true"})["id"]  # Meta "AI info" label; can't be set after publishing
     data = Path(video).read_bytes()
     call(http, "POST", f"{RUPLOAD_HOST}ig-api-upload/v21.0/{cid}", token=tok, creates_post=False, step="ig upload",
          headers={"offset": "0", "file_size": str(len(data))}, data=data)

@@ -56,6 +56,8 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
 - **YouTube** (`publishers/youtube.py`): refresh token → resumable upload. Unverified Google projects upload public
   (Google changed this; the spec's "private until audit" is outdated). The OAuth app must be *In production* or
   refresh tokens die in 7 days. `containsSyntheticMedia: true` on every upload (clip remixes are AI footage).
+  Instagram sets `is_ai_generated: "true"` on every Reel container (Meta "AI info" label; only settable at
+  container creation, unknown params are silently ignored, so confirm the label on a real post).
 - **TikTok** (`publishers/tiktok.py`) uploads **inbox drafts** (scope `video.upload`); Pratap taps to post and pastes
   the caption from a Telegram message (inbox uploads can't carry one). Max 5 pending drafts per 24 h. Direct Post
   is out: TikTok's audit excludes tools for your own accounts, and unaudited posts are private-only.
