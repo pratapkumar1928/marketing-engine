@@ -6,7 +6,7 @@
   "properties": {
     "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
     "content": {"enum": ["roast", "fact", "clip"]},
-    "weight": {"type": "number", "exclusiveMinimum": 0},
+    "weight": {"type": "number", "minimum": 0},
     "source": {"type": "string"},
     "beats": {
       "type": "array",

@@ -85,6 +85,10 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   older than 4 weeks, or "render failed" in 2 distinct live slots (`_run_app` skips those at once). Ids are never
   reused. Gemini gets `watch?v=` URLs (its documented YouTube input), Telegram the `/shorts/` links. Key: `YOUTUBE_RESEARCH_API_KEY`
   from a **separate** Google Cloud project.
+- **clip_remix is paused (weight 0, 2026-12-15):** since Dec 9 YouTube gave Flow-clip remixes 0-4 views each (roast/fact
+  cards 36-112). Likely Shorts suppressing mostly-AI footage (unconfirmed). Weight 0 is allowed by the schema = never picked.
+  Before re-enabling, test one clip as a short cutaway inside a roast card. Zero-view Shorts get no Analytics row, so `learn`
+  only records them as zeros at 7 days.
 - **Music** (`engine/music/synth.py`, stdlib only): the slot's seed picks one of 6 styles (lofi, trap, synthwave,
   chiptune, house, pop_pluck), then progression, key, tempo and a generated melody. Before 2026-12-15 every video
   had the same bassline and kit (only tempo/key varied) and sounded identical. New style = one function in `STYLES`.

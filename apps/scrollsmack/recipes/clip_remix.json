@@ -1,7 +1,7 @@
 {
   "id": "clip_remix",
   "content": "clip",
-  "weight": 1,
+  "weight": 0,
   "source": "seed",
   "beats": [
     {"block": "app_clip", "dur": "clip", "bg": "clip", "text": "hook"},
