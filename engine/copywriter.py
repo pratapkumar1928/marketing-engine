@@ -8,6 +8,7 @@ from pathlib import Path
 
 import yaml
 
+from engine.ingredients import hook_types
 from engine.ledger import read
 from engine.recipes import pool
 from engine.types import Copy, CopyRejected, Plan
@@ -209,6 +210,11 @@ def _trends_text(t: dict) -> str:
     return "\n".join(lines) or "(none yet)"
 
 
+def _hook_type(plan: Plan, app: dict) -> str:
+    """The planned hook type's instruction (style guidance, never facts; recorded as requested, not verified)."""
+    return hook_types(app).get(plan.ingredients.get("hook_type", ""), "any style that fits")
+
+
 def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_captions: list[str]) -> Copy:
     keys = line_keys(recipe)
     facts = _facts(app)
@@ -223,6 +229,7 @@ def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_c
         "hashtags": ", ".join(_hashtags(app)),
         "lessons": "\n".join(f"- {x}" for x in read_lessons(app)) or "(none yet)",
         "trends": _trends_text(read_trends(app)),
+        "hook_type": _hook_type(plan, app),
     }
     template = (PROMPTS / "copywriter.md").read_text(encoding="utf-8")
     reasons: list[str] = []
