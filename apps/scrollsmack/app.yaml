@@ -24,6 +24,9 @@ tiktok:  # inbox drafts; the rotating token lives encrypted in state/scrollsmack
   client_secret_secret: TIKTOK_CLIENT_SECRET
   token_key_secret: TIKTOK_TOKEN_KEY
   redirect_uri: https://scrollsmack.app/
+play_reports:  # Sunday report installs line; Play Console's Cloud Storage export (docs/setup.md)
+  bucket_secret: PLAY_REPORTS_BUCKET
+  sa_secret: PLAY_REPORTS_SA_JSON
 meta:
   ig_user_id_secret: SCROLLSMACK_IG_USER_ID
   page_id_secret: SCROLLSMACK_FB_PAGE_ID

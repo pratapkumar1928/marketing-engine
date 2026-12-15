@@ -79,6 +79,18 @@ don't create a replacement (Meta's terms forbid it, and it risks your other Meta
   restrictions: **Restrict key** to YouTube Data API v3. Add it as secret `YOUTUBE_RESEARCH_API_KEY` (and to
   `.env`). Then Actions → **research** → Run workflow with `dry_run=1`: expect a "DRY RUN" Telegram message.
 
+## 3b. Play installs for the Sunday report (≈10 min, optional)
+
+Without this the Sunday report says `installs: unavailable`; everything else works.
+
+1. Play Console → **Download reports → Statistics**: copy the Cloud Storage URI (`gs://pubsite_prod_…/stats/installs/`).
+   The bucket id is the `pubsite_prod_…` part.
+2. Play Console → **Users and permissions → Invite new users**: add the ScrollSmack Play service account's email
+   (or a new service account) with account permission **View app information and download bulk reports (read-only)**.
+   It can take up to a day before the bucket is readable.
+3. GitHub secrets: `PLAY_REPORTS_BUCKET` = the bucket id, `PLAY_REPORTS_SA_JSON` = the service account's JSON key
+   (the whole file). Set them with `gh secret set NAME < file`, never by pasting through PowerShell.
+
 ## 4. GitHub repo (≈10 min)
 1. Create a **public** repo `marketing-engine` under `pratapkumar1928` (empty, no README).
 2. Push: `git remote add origin https://github.com/pratapkumar1928/marketing-engine.git && git push -u origin main`.

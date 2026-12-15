@@ -144,3 +144,10 @@ def test_sunday_report_ingredient_and_time_lines():
     assert times.index("08:00") < times.index("20:30")
     sat = build_report(data, DAY)
     assert "  music:" not in sat and "posting time" not in sat
+
+
+def test_report_installs_line_on_sundays():
+    base = {"events": [], "paused": set(), "stats": [], "lessons": []}
+    assert "  installs: 41 this week (prev 33)" in build_report({"a": {**base, "installs": (41, 33)}}, date(2026, 12, 6))
+    assert "  installs: unavailable" in build_report({"a": {**base, "installs": None}}, date(2026, 12, 6))
+    assert "installs" not in build_report({"a": {**base, "installs": (41, 33)}}, DAY)

@@ -161,3 +161,16 @@ def test_every_recipe_valid_with_every_ending():
             r = with_ending(json.loads(f.read_text()), e)
             r["beats"] = [{k: v for k, v in b.items() if k != "ending"} for b in r["beats"]]
             assert validate_recipe(r) == [], (f.name, e)
+
+
+@pytest.mark.slow
+def test_real_render_each_ending(tmp_path):
+    from engine.ingredients import endings, with_ending
+    for eid, e in endings(APP).items():
+        r = with_ending(recipe("roast_card"), e)
+        srcs, files = stage_assets(broll=None, music=None, clip=None, icon=APP["dir"] / "brand/icon.png")
+        out = ROOT / "out" / "ending-check" / f"{eid}.mp4"
+        render(build_html(r, COPY, ROAST, APP, srcs), files, tmp_path / eid, out, "0.8.106")
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                    str(out)], capture_output=True, text=True).stdout.strip())
+        assert abs(dur - sum(float(b["dur"]) for b in r["beats"])) < 0.2, (eid, dur)

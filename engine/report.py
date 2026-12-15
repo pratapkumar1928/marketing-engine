@@ -8,6 +8,7 @@ import requests
 
 from engine.config import list_apps, load_app, secret
 from engine.ingredients import NAMES, WINDOW_DAYS, stand_in, value_of
+from engine.installs import weekly_installs
 from engine.ledger import read
 from engine.planner import DEAD_WINDOW_DAYS, dead_recipes
 
@@ -132,6 +133,9 @@ def build_report(per_app: dict[str, dict], day: date) -> str:
             section.append(f"  FORMAT PAUSED: {r} (last 3 videos: {', '.join(map(str, views))} views). "
                            f"Retried automatically once these are {DEAD_WINDOW_DAYS} days old")
         week = [s for s in stats if day - timedelta(days=6) <= _local_day(s) <= day]
+        if day.weekday() == 6 and "installs" in data:  # Sunday: the real goal, next to the stand-in score
+            inst = data["installs"]
+            section.append(f"  installs: {inst[0]} this week (prev {inst[1]})" if inst else "  installs: unavailable")
         if day.weekday() == 6 and week:  # Sunday: what the engine learned this week
             recent = [s for s in stats if day - timedelta(days=WINDOW_DAYS) <= _local_day(s) <= day]
             section += _weekly(week, data.get("lessons", []), recent, _post_times(data.get("events", [])))
@@ -185,6 +189,8 @@ def main(root, day_iso: str | None) -> int:
         events = read(ledger_path(root, slug))
         per_app[slug] = {"events": events, "paused": paused_platforms(app, events),
                          "stats": learn.read_stats(root, slug), "lessons": read(learn.lessons_path(root, slug))}
+        if day.weekday() == 6:
+            per_app[slug]["installs"] = weekly_installs(app, day)
     text = build_report(per_app, day)
     print(text)
     send(text)

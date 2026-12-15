@@ -96,6 +96,15 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   card. Any non-clip recipe with an `app_clip` beat gets a clip whose id ends `_<persona>` (roast `grandma-3` →
   `persona_grandma`/`call_grandma`), else a random one; a fixed-dur `app_clip` has no clip audio. Zero-view Shorts get no Analytics row, so `learn`
   only records them as zeros at 7 days.
+- **Per-element learning** (`engine/ingredients.py`, spec `docs/superpowers/specs/2026-12-15-per-element-learning-design.md`):
+  after the format, `plan_slot` Thompson-samples each video's `persona` (roast recipes only; the roast line then comes
+  from that persona), `hook_type` (`copy/hook_types.yaml`), `music` (synth styles) and `ending` (`copy/endings.yaml`,
+  text ≤ 42 chars, 1–3 s, replaces the `end_card` duration). Score = `views × avp/100 + 5 × (likes+shares) + 20 × subs`,
+  sampled on `log1p`; last 60 days, prior worth 2 videos, spread floor 0.5, 10% uniform picks. Any error → random pick,
+  never a blocked post. Picks are on `Plan.ingredients`, in every ledger event (`ingredients`) and copied into stats.
+  Hook type is a prompt instruction, recorded as requested, never verified. Posting time is reported, never acted on.
+  Sunday report: per-ingredient and per-time lines + weekly Play installs (`engine/installs.py`, Play's Cloud Storage
+  CSV via service account; secrets `PLAY_REPORTS_BUCKET`, `PLAY_REPORTS_SA_JSON`; JWT must be RS256, Google requires it).
 - **Music** (`engine/music/synth.py`, stdlib only): the slot's seed picks one of 6 styles (lofi, trap, synthwave,
   chiptune, house, pop_pluck), then progression, key, tempo and a generated melody. Before 2026-12-15 every video
   had the same bassline and kit (only tempo/key varied) and sounded identical. New style = one function in `STYLES`.
