@@ -7,12 +7,14 @@ from zoneinfo import ZoneInfo
 import requests
 
 from engine.config import list_apps, load_app, secret
+from engine.ingredients import NAMES, WINDOW_DAYS, stand_in, value_of
 from engine.ledger import read
 from engine.planner import DEAD_WINDOW_DAYS, dead_recipes
 
 log = logging.getLogger(__name__)
 LIMIT = 4096
 TZ = ZoneInfo("America/New_York")
+TIME_DAYS = 28
 
 
 def _on_day(e, day: date) -> bool:
@@ -43,7 +45,34 @@ def _num(v) -> float:
         return 0.0  # a malformed line never breaks the report
 
 
-def _weekly(week: list[dict], lessons: list) -> list[str]:
+def _ranked(groups: dict[str, list[dict]]) -> str:
+    """'a 2 videos, avg 100 | b 1, avg 10': options best first by average stand-in score."""
+    avg = {k: sum(stand_in(s) for s in v) / len(v) for k, v in groups.items()}
+    order = sorted(groups, key=lambda k: -avg[k])
+    return " | ".join(f"{k} {len(groups[k])}{' videos' if i == 0 else ''}, avg {avg[k]:.0f}" for i, k in enumerate(order))
+
+
+def _ingredient_lines(recent: list[dict], post_times: dict[str, str], day: date) -> list[str]:
+    out = []
+    for name in NAMES:
+        groups: dict[str, list[dict]] = {}
+        for s in recent:
+            v = value_of(s, name)
+            if v:
+                groups.setdefault(v, []).append(s)
+        if groups:
+            out.append(f"  {name}: {_ranked(groups)}")
+    times: dict[str, list[dict]] = {}
+    for s in recent:
+        t = post_times.get(str(s.get("post_id")))
+        if t and _local_day(s) >= day - timedelta(days=TIME_DAYS):
+            times.setdefault(t, []).append(s)
+    if times:
+        out.append(f"  posting time: {_ranked(times)}")
+    return out
+
+
+def _weekly(week: list[dict], lessons: list, recent: list[dict], post_times: dict[str, str]) -> list[str]:
     by: dict[str, list[dict]] = {}
     for s in week:
         by.setdefault(str(s.get("recipe")), []).append(s)
@@ -55,6 +84,19 @@ def _weekly(week: list[dict], lessons: list) -> list[str]:
     lesson = next((x.get("text") for x in reversed(lessons) if isinstance(x, dict) and x.get("text")), None)
     if lesson:
         out.append(f"  Latest lesson: {lesson}")
+    day = max(_local_day(s) for s in week)
+    return out + _ingredient_lines(recent, post_times, day)
+
+
+def _post_times(events: list) -> dict[str, str]:
+    """post_id -> local HH:MM of its YouTube publish (posting time is reported, never acted on)."""
+    out = {}
+    for e in events:
+        if isinstance(e, dict) and e.get("event") == "published" and e.get("platform") == "youtube":
+            try:
+                out[str(e["post_id"])] = datetime.fromisoformat(e["ts"]).astimezone(TZ).strftime("%H:%M")
+            except (KeyError, TypeError, ValueError):
+                continue
     return out
 
 
@@ -91,7 +133,8 @@ def build_report(per_app: dict[str, dict], day: date) -> str:
                            f"Retried automatically once these are {DEAD_WINDOW_DAYS} days old")
         week = [s for s in stats if day - timedelta(days=6) <= _local_day(s) <= day]
         if day.weekday() == 6 and week:  # Sunday: what the engine learned this week
-            section += _weekly(week, data.get("lessons", []))
+            recent = [s for s in stats if day - timedelta(days=WINDOW_DAYS) <= _local_day(s) <= day]
+            section += _weekly(week, data.get("lessons", []), recent, _post_times(data.get("events", [])))
         if week:
             b = max(week, key=_score)
             section.append(f"  best this week: https://www.youtube.com/shorts/{b.get('post_id')} "

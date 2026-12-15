@@ -128,3 +128,19 @@ def test_report_flags_paused_format_and_weekly_summary_on_sunday():
     sun = build_report({"a": {"events": [], "paused": set(), "stats": stats, "lessons": lessons}}, date(2026, 12, 6))
     assert "roast: 2 videos, avg 100 views, 50% watched" in sun and "clip: 3 videos, avg 1 views" in sun
     assert sun.index("roast:") < sun.index("clip:") and "Latest lesson: Hooks about ignoring limits win." in sun
+
+
+def test_sunday_report_ingredient_and_time_lines():
+    def s(vid, music, views):
+        return {"ts": "2026-12-05T15:00:00+00:00", "post_id": vid, "recipe": "roast", "views": views, "avp": 100.0,
+                "score": views, "ingredients": {"music": music}}
+    stats = [s("a", "lofi", 100), s("b", "lofi", 100), s("c", "trap", 10)]
+    events = [ev("published", platform="youtube", post_id=v, ts=t) for v, t in
+              (("a", "2026-12-03T08:00:00-05:00"), ("b", "2026-12-04T08:00:00-05:00"), ("c", "2026-12-04T20:30:00-05:00"))]
+    data = {"a": {"events": events, "paused": set(), "stats": stats, "lessons": []}}
+    sun = build_report(data, date(2026, 12, 6))
+    assert "  music: lofi 2 videos, avg 100 | trap 1, avg 10" in sun
+    times = next(line for line in sun.splitlines() if line.startswith("  posting time:"))
+    assert times.index("08:00") < times.index("20:30")
+    sat = build_report(data, DAY)
+    assert "  music:" not in sat and "posting time" not in sat
