@@ -48,7 +48,8 @@ def measure(root: Path, app: dict, now: datetime, *, fetch=fetch_stats, public=N
         st = got.get(vid) or ({**ZERO, "views": seen[vid]} if vid in seen else ZERO)
         line = {"ts": now.isoformat(), "slot_id": e.get("slot_id"), "post_id": vid, "recipe": e.get("recipe"),
                 "combo": e.get("combo"), "hook": e.get("hook", ""), "caption_text": e.get("caption_text", ""),
-                "age_days": age, **st, "score": round(st["views"] * st["avp"] / 100, 2)}
+                "age_days": age, **st, "score": round(st["views"] * st["avp"] / 100, 2),
+                **({"ingredients": e["ingredients"]} if isinstance(e.get("ingredients"), dict) else {})}
         if vid not in got:
             line["missing"] = True
             if vid in seen:

@@ -393,3 +393,13 @@ def test_render_slot_passes_music_style_and_ending(root):
     from engine.music.synth import STYLES
     assert seen["style"] in STYLES
     assert seen["end"]["dur"] == 2.0 and seen["end"]["ending"]["text"] == "Search Demo on Google Play"
+
+
+def test_events_carry_ingredients(root):
+    run(root, NOW, deps=fake_deps(root, Calls()), dry_run=True)
+    evs = [e for e in ledger(root) if e["event"] in ("planned", "dry_run")]
+    assert evs and all(isinstance(e.get("ingredients"), dict) and e["ingredients"].get("music") for e in evs)
+    by_slot = {}
+    for e in evs:
+        by_slot.setdefault(e["slot_id"], []).append(e["ingredients"])
+    assert all(all(x == v[0] for x in v) for v in by_slot.values())

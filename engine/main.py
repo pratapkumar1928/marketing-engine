@@ -158,7 +158,7 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
         def on_planned(plan):
             planned["plan"] = plan
             log_event(slot_id=slot.slot_id, platform=None, event="planned", recipe=plan.recipe_id,
-                      combo=plan.combo, content_id=plan.content_id)
+                      combo=plan.combo, content_id=plan.content_id, ingredients=plan.ingredients)
 
         def drop(reason: str):
             for p in plats:
@@ -178,7 +178,8 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
         caption = f"{copy.caption}\n\n{' '.join(copywriter._tag(t) for t in copy.hashtags)}"
         for p in plats:
             base = {"slot_id": slot.slot_id, "platform": p, "recipe": plan.recipe_id, "combo": plan.combo,
-                    "caption": caption, "caption_text": copy.caption, "hook": copy.hook}
+                    "caption": caption, "caption_text": copy.caption, "hook": copy.hook,
+                    "ingredients": plan.ingredients}
             if dry_run:
                 log_event(**base, event="dry_run", video=str(video))
                 continue
