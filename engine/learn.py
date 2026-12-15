@@ -1,5 +1,5 @@
-"""Learn from our own results: measure each published Short once at 3+ days old, keep the numbers in
-state/<app>/stats.jsonl (never in the ledger)."""
+"""Learn from our own results: measure each published Short at 3, 7 and 28 days old (one stats line per stage), keep
+the numbers in state/<app>/stats.jsonl (never in the ledger). Learning reads each video's newest line."""
 from datetime import datetime
 from pathlib import Path
 
@@ -10,45 +10,58 @@ from engine.ledger import append, read
 MIN_AGE_DAYS, GIVE_UP_DAYS = 3, 7  # analytics lags a few days; after 7 a video still missing is recorded as zero
 DEAD_VIEWS = 5  # missing from Analytics and at most this many public views = the feed never showed it: record now
 ZERO = {"views": 0, "avp": 0.0, "likes": 0, "shares": 0, "subs": 0}
+STAGES = (3, 7, 28)  # Shorts can take off late: re-measure; a line without "at" is a 3-day one (before re-measuring)
 
 
 def stats_path(root: Path, slug: str) -> Path:
     return Path(root) / "state" / slug / "stats.jsonl"
 
 
-def read_stats(root: Path, slug: str) -> list[dict]:
-    """One entry per post_id (the first line wins: union merges can duplicate lines)."""
-    seen, out = set(), []
+def _at(s: dict) -> int:
+    try:
+        return int(s.get("at") or STAGES[0])
+    except (TypeError, ValueError):
+        return STAGES[0]
+
+
+def read_stats(root: Path, slug: str, *, first: bool = False) -> list[dict]:
+    """One entry per post_id, in first-seen order: its newest stage (first=True: its earliest stage). Among lines
+    of the same stage the first wins (union merges can duplicate lines)."""
+    best: dict = {}
     for s in read(stats_path(root, slug)):
-        if isinstance(s, dict) and s.get("post_id") not in seen:
-            seen.add(s.get("post_id"))
-            out.append(s)
-    return out
+        if not isinstance(s, dict):
+            continue
+        k, cur = s.get("post_id"), best.get(s.get("post_id"))
+        if cur is None or (_at(s) < _at(cur) if first else _at(s) > _at(cur)):
+            best[k] = s
+    return list(best.values())
 
 
 def measure(root: Path, app: dict, now: datetime, *, fetch=fetch_stats, public=None) -> list[dict]:
     slug = app["slug"]
-    done = {s.get("post_id") for s in read_stats(root, slug)}
-    pending = {}
+    done = {str(s.get("post_id")): _at(s) for s in read_stats(root, slug)}  # newest stage measured
+    pending, stage = {}, {}
     for e in read(Path(root) / "state" / slug / "ledger.jsonl"):
-        if e.get("event") == "published" and e.get("platform") == "youtube" and e.get("post_id") not in done:
+        if e.get("event") == "published" and e.get("platform") == "youtube":
+            vid = str(e.get("post_id"))
             age = (now - datetime.fromisoformat(e["ts"])).days
-            if age >= MIN_AGE_DAYS:
-                pending[str(e["post_id"])] = (e, age)
+            due = [s for s in STAGES if age >= s and s > done.get(vid, 0)]
+            if due:  # a late first measurement records only the highest stage due
+                pending[vid], stage[vid] = (e, age), due[-1]
     if not pending:
         return []
     start = min(datetime.fromisoformat(e["ts"]) for e, _ in pending.values()).date()
     got = fetch(app, list(pending), start, now.date())  # raises AnalyticsError: nothing is written
-    waiting = [v for v, (_e, age) in pending.items() if v not in got and age < GIVE_UP_DAYS]
+    waiting = [v for v, (_e, age) in pending.items() if v not in got and age < GIVE_UP_DAYS and v not in done]
     seen = {v: n for v, n in ((public or public_views)(waiting) if waiting else {}).items() if n <= DEAD_VIEWS}
     new = []
     for vid, (e, age) in pending.items():
-        if vid not in got and age < GIVE_UP_DAYS and vid not in seen:
-            continue  # not in the report yet: try again next run
+        if vid not in got and age < GIVE_UP_DAYS and vid not in seen and vid not in done:
+            continue  # first measurement, not in the report yet: try again next run (a re-measure never waits)
         st = got.get(vid) or ({**ZERO, "views": seen[vid]} if vid in seen else ZERO)
         line = {"ts": now.isoformat(), "slot_id": e.get("slot_id"), "post_id": vid, "recipe": e.get("recipe"),
                 "combo": e.get("combo"), "hook": e.get("hook", ""), "caption_text": e.get("caption_text", ""),
-                "age_days": age, **st, "score": round(st["views"] * st["avp"] / 100, 2),
+                "at": stage[vid], "age_days": age, **st, "score": round(st["views"] * st["avp"] / 100, 2),
                 **({"ingredients": e["ingredients"]} if isinstance(e.get("ingredients"), dict) else {})}
         if vid not in got:
             line["missing"] = True

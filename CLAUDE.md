@@ -66,7 +66,10 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   expiry; save to disk and push (`gitsync`) **before** using the new token. Never refresh from a local run.
   First token / re-auth: `tools/tiktok_auth.py <app>`.
 - **Analytics loop** (`engine/learn.py`, `run.yml` step "Learn from analytics", `continue-on-error`): each published
-  YouTube Short is measured once at ≥ 3 days (YouTube Analytics API, scope `yt-analytics.readonly`; still missing
+  YouTube Short is measured at ≥ 3 days, then again at 7 and 28 (`learn.STAGES`; one line per stage with `at`;
+  a late first measurement records only the highest stage due; a re-measure missing from Analytics = zeros at once).
+  `read_stats` gives each video's newest line (learning, auto-pause); `read_stats(first=True)` the earliest (the Sunday
+  per-format summary and "best this week", so re-measured videos don't repeat). Measured (YouTube Analytics API, scope `yt-analytics.readonly`; still missing
   at 7 days = recorded as zeros). Numbers live in `state/<app>/stats.jsonl` (union merge), **never in the ledger**.
   Score = views × avg % watched. The planner multiplies recipe weights by a factor clamped to 0.5–2.0, only once
   there are ≥ 5 measured videos and ≥ 3 for that recipe. Every 5 measurements Gemini writes one lesson

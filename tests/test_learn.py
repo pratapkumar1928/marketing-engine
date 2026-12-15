@@ -186,3 +186,58 @@ def test_measure_copies_ingredients(tmp_path, app):
     post(tmp_path, "old", 4)
     new = {s["post_id"]: s for s in learn.measure(tmp_path, app, NOW, fetch=Fetch({"new": STATS, "old": STATS}))}
     assert new["new"]["ingredients"] == {"music": "lofi"} and "ingredients" not in new["old"]
+
+
+BIG = {"views": 900, "avp": 80.0, "likes": 9, "shares": 2, "subs": 3}
+
+
+def stat_line(root, vid, at=None, views=10, days_ago=0, **kw):
+    line = {"ts": (NOW - timedelta(days=days_ago)).isoformat(), "post_id": vid, "recipe": "r1", "views": views,
+            "avp": 50.0, "score": views / 2, **({"at": at} if at else {}), **kw}
+    append(learn.stats_path(root, "a"), line)
+    return line
+
+
+def test_remeasured_at_7_days_and_newest_wins(tmp_path, app):
+    post(tmp_path, "v", 8)
+    stat_line(tmp_path, "v", at=3, days_ago=5)
+    new = learn.measure(tmp_path, app, NOW, fetch=Fetch({"v": BIG}))
+    assert [(s["post_id"], s["at"], s["views"]) for s in new] == [("v", 7, 900)]
+    assert learn.read_stats(tmp_path, "a")[0]["views"] == 900
+    assert learn.read_stats(tmp_path, "a", first=True)[0]["views"] == 10
+
+
+def test_remeasured_at_28_days_once(tmp_path, app):
+    post(tmp_path, "v", 29)
+    stat_line(tmp_path, "v", at=3, days_ago=26)
+    stat_line(tmp_path, "v", at=7, days_ago=22)
+    assert [s["at"] for s in learn.measure(tmp_path, app, NOW, fetch=Fetch({"v": BIG}))] == [28]
+    f = Fetch({"v": BIG})
+    assert learn.measure(tmp_path, app, NOW, fetch=f) == [] and f.calls == []
+
+
+def test_old_line_without_at_counts_as_3_days(tmp_path, app):
+    post(tmp_path, "v", 8)
+    stat_line(tmp_path, "v", days_ago=5, age_days=3)
+    assert [s["at"] for s in learn.measure(tmp_path, app, NOW, fetch=Fetch({"v": BIG}))] == [7]
+
+
+def test_late_first_measurement_records_only_the_highest_stage(tmp_path, app):
+    post(tmp_path, "v", 30)
+    new = learn.measure(tmp_path, app, NOW, fetch=Fetch({"v": BIG}))
+    assert [s["at"] for s in new] == [28]
+    assert learn.measure(tmp_path, app, NOW, fetch=Fetch({"v": BIG})) == []
+
+
+def test_remeasure_missing_from_analytics_records_zero_without_waiting(tmp_path, app):
+    post(tmp_path, "v", 8)
+    stat_line(tmp_path, "v", at=3, views=0, days_ago=5)
+    new = learn.measure(tmp_path, app, NOW, fetch=Fetch({}))
+    assert [(s["at"], s["views"], s.get("missing")) for s in new] == [(7, 0, True)]
+
+
+def test_lessons_count_videos_not_measurements(tmp_path, app):
+    for i in range(5):
+        stat_line(tmp_path, f"p{i}", at=3)
+        stat_line(tmp_path, f"p{i}", at=7)
+    assert len(learn.read_stats(tmp_path, "a")) == 5
