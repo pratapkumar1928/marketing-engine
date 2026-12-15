@@ -24,6 +24,7 @@
       .fact { color: var(--accent2); text-shadow: 0 4px 24px rgba(0,0,0,.6); }
       .cap { background: rgba(0,0,0,.72); padding: 18px 26px; border-radius: 14px; font-weight: 700; font-size: 48px; line-height: 1.25; color: #fff; }
       .end-icon { position: absolute; left: 400px; top: 360px; width: 280px; height: 280px; }
+      .end-icon-hold { left: 330px; top: 250px; width: 420px; height: 420px; }
       .end-badge { border: 4px solid var(--accent2); color: var(--accent2); font-weight: 700; font-size: 38px; letter-spacing: 3px; height: 120px; display: flex; align-items: center; justify-content: center; }
 @@CSS@@
     </style>

@@ -123,3 +123,15 @@ def choose(app: dict, recipe: dict, stats: list[dict], now: datetime, rng: rando
             log.warning("ingredient %s: %s", name, type(e).__name__)
             out[name] = rng.choice(opts)
     return out
+
+
+def with_ending(recipe: dict, ending: dict | None) -> dict:
+    """A copy of the recipe whose last end_card beat shows this ending for its duration. None -> unchanged."""
+    if not ending:
+        return recipe
+    beats = list(recipe["beats"])
+    for i in range(len(beats) - 1, -1, -1):
+        if beats[i].get("block") == "end_card":
+            beats[i] = {**beats[i], "dur": ending["dur"], "ending": ending}
+            break
+    return {**recipe, "beats": beats}

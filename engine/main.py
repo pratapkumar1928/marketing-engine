@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-from engine import copywriter, learn, trend_recipes
+from engine import copywriter, ingredients, learn, trend_recipes
 from engine.config import app_file, keywords, list_apps, load_app, load_config
 from engine.ledger import append, read, recent
 from engine.planner import plan_slot
@@ -109,6 +109,7 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
     plan = plan_slot(slot, app, recipes, events, deps.rng, stats=learn.read_stats(root, app["slug"]))
     recipe = next(r for r in recipes if r["id"] == plan.recipe_id)
     on_planned(plan)
+    recipe = ingredients.with_ending(recipe, ingredients.endings(app).get(plan.ingredients.get("ending", "")))
     content = _item(app, recipe["content"], plan.content_id)
     copy = deps.write_copy(plan, recipe, app, content, deps.llm, recent(events, "caption_text", 200))
     broll = None
@@ -116,7 +117,8 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
         broll = deps.broll(deps.rng.choice(keywords(app, "broll")), Path(root) / "cache" / "broll", rng=deps.rng)
     seconds = sum(8.0 if b["dur"] == "clip" else float(b["dur"]) for b in recipe["beats"]) + 0.5
     music = deps.music(seconds, Path(root) / "cache" / "music" / f"{app['slug']}_{slot.slot_id.replace('#', '_')}.wav",
-                       seed=deps.rng.randrange(1 << 30))
+                       seed=deps.rng.randrange(1 << 30),
+                       **({"style": plan.ingredients["music"]} if plan.ingredients.get("music") else {}))
     clip = None
     if recipe["content"] == "clip":
         clip = app_file(app, f"footage/{content['file']}")

@@ -131,3 +131,33 @@ def test_cutaway_clip_is_silent_and_keeps_music_up():
     h = build_html(recipe("roast_cutaway"), COPY, ROAST, APP, SRCS)
     assert '<video id="v1"' in h and not re.search(r'<audio[^>]+src="assets/clip.mp4"', h)
     assert re.search(r'id="music"[^>]+data-volume="0.35"', h)
+
+
+def _with_end(ending):
+    r = recipe("roast_card")
+    r["beats"][-1] = {**r["beats"][-1], "ending": ending}
+    return r
+
+
+def test_end_card_shows_ending_text():
+    h = build_html(_with_end({"text": "Search ScrollSmack on Google Play", "dur": 1.6, "icon_hold": False}),
+                   COPY, ROAST, APP, SRCS)
+    assert "SEARCH SCROLLSMACK ON GOOGLE PLAY" in h and 'class="end-icon"' in h
+    assert "FREE ON GOOGLE PLAY" in build_html(recipe("roast_card"), COPY, ROAST, APP, SRCS)
+
+
+def test_icon_hold_ending_enlarges_icon():
+    h = build_html(_with_end({"text": "Free on Google Play", "dur": 2.5, "icon_hold": True}), COPY, ROAST, APP, SRCS)
+    assert re.search(r'<img[^>]+class="end-icon end-icon-hold"', h)
+
+
+def test_every_recipe_valid_with_every_ending():
+    from engine.ingredients import endings, with_ending
+    from engine.recipes import validate_recipe
+    files = list((ROOT / "recipes").glob("*.json")) + list((ROOT / "apps/scrollsmack/recipes").glob("*.json"))
+    assert files and endings(APP)
+    for f in files:
+        for e in endings(APP).values():
+            r = with_ending(json.loads(f.read_text()), e)
+            r["beats"] = [{k: v for k, v in b.items() if k != "ending"} for b in r["beats"]]
+            assert validate_recipe(r) == [], (f.name, e)
