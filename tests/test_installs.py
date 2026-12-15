@@ -75,3 +75,41 @@ def test_failure_returns_none_and_hides_secrets(monkeypatch, caplog):
 
 def test_no_play_reports_block_is_none():
     assert installs.weekly_installs({"slug": "a"}, date(2026, 12, 7)) is None
+
+
+class NotFound(Exception):
+    def __init__(self):
+        self.response = type("R", (), {"status_code": 404})()
+
+
+class Http404(Http):
+    def get(self, url, headers=None, params=None, timeout=None):
+        for name in self.missing:
+            if name in url:
+                raise NotFound()
+        return super().get(url, headers=headers, params=params, timeout=timeout)
+
+
+def test_newest_month_not_exported_yet_still_counts(monkeypatch):
+    secrets(monkeypatch)
+    nov = [(f"2026-11-{d:02d}", 2) for d in range(18, 31)]
+    http = Http404({"installs_com.demo.app_202611_overview.csv": csv_bytes(nov)})
+    http.missing = ["_202612_"]
+    # Dec 1-2: this week = Nov 26..Dec 2 (Nov 26-30 = 5 x 2), prev = Nov 19..25 (7 x 2)
+    assert installs.weekly_installs(APP, date(2026, 12, 2), http=http) == (10, 14)
+
+
+def test_only_month_missing_is_unavailable(monkeypatch):
+    secrets(monkeypatch)
+    http = Http404({})
+    http.missing = ["_202612_"]
+    assert installs.weekly_installs(APP, date(2026, 12, 20), http=http) is None
+
+
+def test_bucket_secret_with_gs_prefix_works(monkeypatch):
+    vals = {"B": "gs://pubsite_prod_123/stats/installs/", "SA": json.dumps(SA)}
+    monkeypatch.setattr(installs, "secret", lambda n: vals[n])
+    dec = [(f"2026-12-{d:02d}", 1) for d in range(1, 21)]
+    http = Http({"installs_com.demo.app_202612_overview.csv": csv_bytes(dec)})
+    assert installs.weekly_installs(APP, date(2026, 12, 20), http=http) == (7, 7)
+    assert all("/b/pubsite_prod_123/o/" in u for u in http.urls)

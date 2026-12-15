@@ -53,7 +53,7 @@ def _ranked(groups: dict[str, list[dict]]) -> str:
     return " | ".join(f"{k} {len(groups[k])}{' videos' if i == 0 else ''}, avg {avg[k]:.0f}" for i, k in enumerate(order))
 
 
-def _ingredient_lines(recent: list[dict], post_times: dict[str, str], day: date) -> list[str]:
+def _ingredient_lines(recent: list[dict], post_times: dict[str, datetime], day: date) -> list[str]:
     out = []
     for name in NAMES:
         groups: dict[str, list[dict]] = {}
@@ -66,14 +66,14 @@ def _ingredient_lines(recent: list[dict], post_times: dict[str, str], day: date)
     times: dict[str, list[dict]] = {}
     for s in recent:
         t = post_times.get(str(s.get("post_id")))
-        if t and _local_day(s) >= day - timedelta(days=TIME_DAYS):
-            times.setdefault(t, []).append(s)
+        if t and t.date() >= day - timedelta(days=TIME_DAYS):
+            times.setdefault(t.strftime("%H:%M"), []).append(s)
     if times:
         out.append(f"  posting time: {_ranked(times)}")
     return out
 
 
-def _weekly(week: list[dict], lessons: list, recent: list[dict], post_times: dict[str, str]) -> list[str]:
+def _weekly(week: list[dict], lessons: list, recent: list[dict], post_times: dict[str, datetime]) -> list[str]:
     by: dict[str, list[dict]] = {}
     for s in week:
         by.setdefault(str(s.get("recipe")), []).append(s)
@@ -89,13 +89,13 @@ def _weekly(week: list[dict], lessons: list, recent: list[dict], post_times: dic
     return out + _ingredient_lines(recent, post_times, day)
 
 
-def _post_times(events: list) -> dict[str, str]:
-    """post_id -> local HH:MM of its YouTube publish (posting time is reported, never acted on)."""
+def _post_times(events: list) -> dict[str, datetime]:
+    """post_id -> local time of its YouTube publish (posting time is reported, never acted on)."""
     out = {}
     for e in events:
         if isinstance(e, dict) and e.get("event") == "published" and e.get("platform") == "youtube":
             try:
-                out[str(e["post_id"])] = datetime.fromisoformat(e["ts"]).astimezone(TZ).strftime("%H:%M")
+                out[str(e["post_id"])] = datetime.fromisoformat(e["ts"]).astimezone(TZ)
             except (KeyError, TypeError, ValueError):
                 continue
     return out
@@ -189,7 +189,7 @@ def main(root, day_iso: str | None) -> int:
         events = read(ledger_path(root, slug))
         per_app[slug] = {"events": events, "paused": paused_platforms(app, events),
                          "stats": learn.read_stats(root, slug), "lessons": read(learn.lessons_path(root, slug))}
-        if day.weekday() == 6:
+        if day.weekday() == 6 and app.get("play_reports"):
             per_app[slug]["installs"] = weekly_installs(app, day)
     text = build_report(per_app, day)
     print(text)
