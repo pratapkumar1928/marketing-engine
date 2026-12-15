@@ -132,7 +132,8 @@ def build_report(per_app: dict[str, dict], day: date) -> str:
         for r, views in sorted(dead_recipes(stats, end).items()):
             section.append(f"  FORMAT PAUSED: {r} (last 3 videos: {', '.join(map(str, views))} views). "
                            f"Retried automatically once these are {DEAD_WINDOW_DAYS} days old")
-        week = [s for s in stats if day - timedelta(days=6) <= _local_day(s) <= day]
+        first = [s for s in data.get("first_stats", stats) if isinstance(s, dict)]  # 3-day lines: no re-measured repeats
+        week = [s for s in first if day - timedelta(days=6) <= _local_day(s) <= day]
         if day.weekday() == 6 and "installs" in data:  # Sunday: the real goal, next to the stand-in score
             inst = data["installs"]
             section.append(f"  installs: {inst[0]} this week (prev {inst[1]})" if inst else "  installs: unavailable")
@@ -188,7 +189,8 @@ def main(root, day_iso: str | None) -> int:
         app = load_app(root, slug)
         events = read(ledger_path(root, slug))
         per_app[slug] = {"events": events, "paused": paused_platforms(app, events),
-                         "stats": learn.read_stats(root, slug), "lessons": read(learn.lessons_path(root, slug))}
+                         "stats": learn.read_stats(root, slug), "first_stats": learn.read_stats(root, slug, first=True),
+                         "lessons": read(learn.lessons_path(root, slug))}
         if day.weekday() == 6 and app.get("play_reports"):
             per_app[slug]["installs"] = weekly_installs(app, day)
     text = build_report(per_app, day)

@@ -175,3 +175,13 @@ def test_posting_time_window_uses_publish_date():
                               "lessons": []}}, date(2026, 12, 6))
     times = next(line for line in sun.splitlines() if line.startswith("  posting time:"))
     assert "20:30" in times and "08:00" not in times
+
+
+def test_weekly_section_uses_first_measurements():
+    old3 = {"ts": "2026-11-12T15:00:00+00:00", "post_id": "old", "recipe": "roast", "views": 50, "avp": 50.0,
+            "score": 25, "at": 3}
+    old28 = {**old3, "ts": "2026-12-05T15:00:00+00:00", "views": 999, "score": 999, "at": 28}
+    new3 = {**old3, "ts": "2026-12-05T15:00:00+00:00", "post_id": "new", "views": 80, "score": 40}
+    data = {"events": [], "paused": set(), "stats": [old28, new3], "first_stats": [old3, new3], "lessons": []}
+    sun = build_report({"a": data}, date(2026, 12, 6))
+    assert "roast: 1 videos, avg 80 views" in sun and "shorts/new" in sun and "shorts/old" not in sun
