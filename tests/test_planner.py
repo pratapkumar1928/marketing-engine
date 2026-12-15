@@ -110,3 +110,26 @@ def test_malformed_stats_lines_skipped():
     junk = ["x", {"recipe": "r1", "score": "abc"}, {"recipe": "r1", "score": float("nan")},
             {"recipe": "r2", "score": float("inf")}, {"recipe": "r1", "score": [1]}]
     assert recipe_factors(junk + st("r1", 300, 3) + st("r2", 100, 3)) == {"r1": 1.5, "r2": 0.5}
+
+
+def stat(recipe, views, days_ago=1):
+    return {"ts": (AT - timedelta(days=days_ago)).isoformat(), "recipe": recipe, "views": views, "score": views / 2}
+
+
+def test_dead_recipe_paused_only_when_others_are_seen():
+    from engine.planner import dead_recipes
+    alive = [stat("r2", 80), stat("r2", 120), stat("r2", 40)]
+    assert dead_recipes([stat("r1", 0, 3), stat("r1", 4, 2), stat("r1", 1, 1)] + alive, AT) == {"r1": [0, 4, 1]}
+    assert dead_recipes([stat("r1", 0), stat("r1", 4), stat("r1", 9)] + alive, AT) == {}  # one got seen
+    assert dead_recipes([stat("r1", 0), stat("r1", 4)] + alive, AT) == {}  # too few
+    assert dead_recipes([stat("r1", 0), stat("r1", 1), stat("r1", 2), stat("r2", 3), stat("r2", 6)], AT) == {}  # quiet channel
+    old = [stat("r1", 0, 30), stat("r1", 1, 30), stat("r1", 2, 30)]
+    assert dead_recipes(old + alive, AT) == {}  # aged out: tried again
+    assert dead_recipes([{"ts": "junk", "recipe": "r1"}, "x"] + alive, AT) == {}
+
+
+def test_planner_skips_dead_recipe(tmp_path):
+    app = mk_app(tmp_path)
+    stats = [stat("r1", 0), stat("r1", 0), stat("r1", 0), stat("r2", 90), stat("r2", 60), stat("r2", 70)]
+    picks = {plan_slot(SLOT, app, [R1, R2], [], random.Random(i), stats=stats).recipe_id for i in range(30)}
+    assert picks == {"r2"}
