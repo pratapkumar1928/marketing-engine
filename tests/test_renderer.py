@@ -125,3 +125,9 @@ def test_real_render_each_seed(tmp_path):
                                 "stream=codec_name,pix_fmt,width,height", "-of", "csv=p=0", str(out)],
                                capture_output=True, text=True).stdout.strip()
         assert probe == "h264,1080,1920,yuv420p", (name, probe)
+
+
+def test_cutaway_clip_is_silent_and_keeps_music_up():
+    h = build_html(recipe("roast_cutaway"), COPY, ROAST, APP, SRCS)
+    assert '<video id="v1"' in h and not re.search(r'<audio[^>]+src="assets/clip.mp4"', h)
+    assert re.search(r'id="music"[^>]+data-volume="0.35"', h)

@@ -1,3 +1,4 @@
+import json
 import random
 import shutil
 from datetime import date, datetime, timedelta, timezone
@@ -328,3 +329,23 @@ def test_research_cli_wires_real_deps(monkeypatch):
     assert seen["dry_run"] is True and seen["fetch"] is youtube_shorts.fetch and seen["send"] is send
     assert callable(seen["render_check_for"])
     assert m.main(["research"]) == 0 and seen["dry_run"] is False
+
+
+def test_cutaway_recipe_gets_a_clip_without_floor(root):
+    d = root / "apps" / "demo"
+    (d / "footage").mkdir()
+    (d / "footage" / "ok.mp4").write_bytes(b"x")
+    (d / "footage" / "clips.yaml").write_text(yaml.safe_dump([{"id": "ok", "file": "ok.mp4", "dur": 8},
+                                                              {"id": "sub", "file": "sub.mp4", "dur": 8, "floor": True}]))
+    (d / "recipes").mkdir()
+    for f in (root / "recipes").glob("*.json"):
+        f.unlink()
+    (d / "recipes" / "cut.json").write_text(json.dumps({"id": "cut", "content": "fact", "weight": 1, "beats": [
+        {"block": "hook_text", "dur": 2.2, "text": "hook"}, {"block": "app_clip", "dur": 1.8},
+        {"block": "fact", "dur": 3.4, "text": "content"}, {"block": "end_card", "dur": 1.6}]}))
+    seen = []
+    deps = fake_deps(root, Calls())
+    inner = deps.render
+    deps.render = lambda *a, clip, **k: (seen.append(clip), inner(*a, clip=clip, **k))[1]
+    run(root, NOW, deps=deps, dry_run=True)
+    assert seen and all(c is not None and c.name == "ok.mp4" for c in seen)
