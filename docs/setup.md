@@ -90,6 +90,8 @@ Without this the Sunday report says `installs: unavailable`; everything else wor
    It can take up to a day before the bucket is readable.
 3. GitHub secrets: `PLAY_REPORTS_BUCKET` = the bucket id, `PLAY_REPORTS_SA_JSON` = the service account's JSON key
    (the whole file). Set them with `gh secret set NAME < file`, never by pasting through PowerShell.
+   A pasted `gs://…` URI also works for the bucket. In the first days of a month, before Play exports the new
+   month, the line counts only the days that exist.
 
 ## 4. GitHub repo (≈10 min)
 1. Create a **public** repo `marketing-engine` under `pratapkumar1928` (empty, no README).

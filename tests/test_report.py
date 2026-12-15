@@ -151,3 +151,27 @@ def test_report_installs_line_on_sundays():
     assert "  installs: 41 this week (prev 33)" in build_report({"a": {**base, "installs": (41, 33)}}, date(2026, 12, 6))
     assert "  installs: unavailable" in build_report({"a": {**base, "installs": None}}, date(2026, 12, 6))
     assert "installs" not in build_report({"a": {**base, "installs": (41, 33)}}, DAY)
+
+
+def test_no_installs_line_for_app_without_play_reports(monkeypatch, tmp_path):
+    from engine import report
+    monkeypatch.setattr(report, "list_apps", lambda root: ["a"])
+    monkeypatch.setattr(report, "load_app", lambda root, slug: {"slug": "a", "dir": tmp_path})
+    monkeypatch.setattr(report, "send", lambda text: None)
+    monkeypatch.setattr(report, "weekly_installs", lambda app, day: (_ for _ in ()).throw(AssertionError("called")))
+    out = []
+    monkeypatch.setattr("builtins.print", lambda t: out.append(t))
+    report.main(tmp_path, "2026-12-06")
+    assert "installs" not in out[0]
+
+
+def test_posting_time_window_uses_publish_date():
+    def s(vid, views):  # measured recently, but published long ago
+        return {"ts": "2026-12-05T15:00:00+00:00", "post_id": vid, "recipe": "r", "views": views, "avp": 100.0,
+                "score": views, "ingredients": {"music": "lofi"}}
+    events = [ev("published", platform="youtube", post_id="old", ts="2026-10-20T08:00:00-04:00"),
+              ev("published", platform="youtube", post_id="new", ts="2026-12-03T20:30:00-05:00")]
+    sun = build_report({"a": {"events": events, "paused": set(), "stats": [s("old", 50), s("new", 40)],
+                              "lessons": []}}, date(2026, 12, 6))
+    times = next(line for line in sun.splitlines() if line.startswith("  posting time:"))
+    assert "20:30" in times and "08:00" not in times

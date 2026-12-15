@@ -60,10 +60,18 @@ def weekly_installs(app: dict, day: date, *, http=requests) -> tuple[int, int] |
     try:
         package = parse_qs(urlparse(app["store_url"]).query)["id"][0]
         token = _token(json.loads(secret(cfg["sa_secret"])), http)
+        bucket = secret(cfg["bucket_secret"]).strip().removeprefix("gs://").split("/")[0]  # tolerate a pasted URI
         start = day - timedelta(days=13)
+        months = sorted({f"{d:%Y%m}" for d in (start, day)})
         daily: dict[date, int] = {}
-        for ym in sorted({f"{d:%Y%m}" for d in (start, day)}):
-            daily.update(_month(secret(cfg["bucket_secret"]), package, ym, token, http))
+        for ym in months:
+            try:
+                daily.update(_month(bucket, package, ym, token, http))
+            except Exception as e:  # noqa: BLE001
+                status = getattr(getattr(e, "response", None), "status_code", None)
+                if not (status == 404 and ym == months[-1] and len(months) > 1):
+                    raise
+                # this month's file isn't exported yet (first days of a month): count what exists
         this = sum(n for d, n in daily.items() if day - timedelta(days=6) <= d <= day)
         prev = sum(n for d, n in daily.items() if start <= d < day - timedelta(days=6))
         return this, prev
