@@ -85,6 +85,9 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   older than 4 weeks, or "render failed" in 2 distinct live slots (`_run_app` skips those at once). Ids are never
   reused. Gemini gets `watch?v=` URLs (its documented YouTube input), Telegram the `/shorts/` links. Key: `YOUTUBE_RESEARCH_API_KEY`
   from a **separate** Google Cloud project.
+- **Music** (`engine/music/synth.py`, stdlib only): the slot's seed picks one of 6 styles (lofi, trap, synthwave,
+  chiptune, house, pop_pluck), then progression, key, tempo and a generated melody. Before 2026-12-15 every video
+  had the same bassline and kit (only tempo/key varied) and sounded identical. New style = one function in `STYLES`.
 - GSAP comes from jsDelivr with an SRI hash in `renderer/base.html.tpl`; bumping GSAP means recomputing it.
 - The renderer retries once with `--experimental-fast-capture=false` (known HyperFrames + system Chrome fix).
 - GitHub disables scheduled workflows in public repos after 60 days without activity. The bot's ledger

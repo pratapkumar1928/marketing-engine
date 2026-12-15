@@ -117,3 +117,12 @@ def test_synth_seed_changes_track(tmp_path):
 def test_slot_getters():
     assert get_broll({"provider": "pexels"}) is pexels.fetch
     assert get_music({"provider": "synth"}) is synth.make_track
+
+
+def test_synth_every_style_renders_and_seeds_vary_style(tmp_path):
+    for name in synth.STYLES:
+        out = synth.make_track(4.0, tmp_path / f"{name}.wav", seed=5, style=name)
+        assert len(set(out.read_bytes()[44:])) > 10, name  # not silence
+    import random
+    picked = {random.Random(s).choice(sorted(synth.STYLES)) for s in range(30)}
+    assert len(picked) >= 4
