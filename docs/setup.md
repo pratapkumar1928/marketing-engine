@@ -61,7 +61,8 @@ don't create a replacement (Meta's terms forbid it, and it risks your other Meta
    development mode (that's enough for your own accounts).
 2. Add products **Instagram Graph API** and **Facebook Login for Business**.
 3. Graph API Explorer → pick the app → **Get User Access Token** with: `instagram_basic`,
-   `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `publish_video`.
+   `instagram_content_publish`, `instagram_manage_insights` (Sunday report; enable it first in the app's
+   Instagram use case → Permissions and features, or the Explorer won't offer it), `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `publish_video`.
 4. Exchange it for a long-lived user token (Access Token Debugger → "Extend"), then call
    `GET /me/accounts` with it. The `access_token` next to the ScrollSmack Page is a **Page token that doesn't
    expire**. Note the Page `id` too.
