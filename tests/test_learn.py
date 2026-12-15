@@ -162,3 +162,20 @@ def test_non_object_stats_lines_ignored(tmp_path, app):
     p.parent.mkdir(parents=True)
     p.write_text('[]\n"x"\n7\n{"post_id": "ok", "score": 1}\n', encoding="utf-8")
     assert learn.read_stats(tmp_path, "a") == [{"post_id": "ok", "score": 1}]
+
+
+@pytest.fixture(autouse=True)
+def no_public_calls(monkeypatch):
+    monkeypatch.setattr(learn, "public_views", lambda ids: {})  # tests never reach the Data API
+
+
+def test_zero_view_video_recorded_at_3_days_from_public_count(tmp_path, app):
+    post(tmp_path, "dead", 3)
+    post(tmp_path, "lagging", 3)
+    new = learn.measure(tmp_path, app, NOW, fetch=Fetch(), public=lambda ids: {"dead": 2, "lagging": 80})
+    assert [(s["post_id"], s["views"], s["score"], s.get("public_only")) for s in new] == [("dead", 2, 0.0, True)]
+
+
+def test_public_count_unavailable_keeps_waiting(tmp_path, app):
+    post(tmp_path, "v", 3)
+    assert learn.measure(tmp_path, app, NOW, fetch=Fetch(), public=lambda ids: {}) == []

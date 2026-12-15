@@ -72,6 +72,11 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   there are ≥ 5 measured videos and ≥ 3 for that recipe. Every 5 measurements Gemini writes one lesson
   (≤ 160 chars) to `state/<app>/lessons.jsonl`; the newest 8 go into the copywriter prompt as **style guidance,
   never facts** (the claim checker is unchanged). TikTok isn't measured (inbox drafts have no stats).
+  **0-view Shorts:** Analytics omits them, so `learn` also asks the Data API (`analytics.public_views`, research key)
+  and records a video at 3 days if it has ≤ 5 public views (`public_only: true`, avp 0); more views = wait for Analytics.
+  **Auto-pause** (`planner.dead_recipes`): a recipe whose last 3 measured videos (last 21 days) all got ≤ 5 views while the
+  other recipes' median is ≥ 30 is skipped; the daily report says FORMAT PAUSED. It's retried once those stats are 21 days
+  old. Sunday reports add a per-format weekly summary and the latest lesson.
 - **Trend research** (`engine/trends.py`, `engine/trend_recipes.py`, `research.yml`, weekly): YouTube Shorts only
   (TikTok has no trend API; Instagram hashtag search needs Meta's "Instagram Public Content Access" review: error #10).
   **YouTube API data (titles, view counts) is never committed** (policy: no storage > 30 days): `research/<app>/*.json`

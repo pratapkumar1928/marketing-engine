@@ -4,10 +4,11 @@ from datetime import datetime
 from pathlib import Path
 
 from engine import copywriter
-from engine.analytics import AnalyticsError, fetch_stats
+from engine.analytics import AnalyticsError, fetch_stats, public_views
 from engine.ledger import append, read
 
 MIN_AGE_DAYS, GIVE_UP_DAYS = 3, 7  # analytics lags a few days; after 7 a video still missing is recorded as zero
+DEAD_VIEWS = 5  # missing from Analytics and at most this many public views = the feed never showed it: record now
 ZERO = {"views": 0, "avp": 0.0, "likes": 0, "shares": 0, "subs": 0}
 
 
@@ -25,7 +26,7 @@ def read_stats(root: Path, slug: str) -> list[dict]:
     return out
 
 
-def measure(root: Path, app: dict, now: datetime, *, fetch=fetch_stats) -> list[dict]:
+def measure(root: Path, app: dict, now: datetime, *, fetch=fetch_stats, public=None) -> list[dict]:
     slug = app["slug"]
     done = {s.get("post_id") for s in read_stats(root, slug)}
     pending = {}
@@ -38,16 +39,20 @@ def measure(root: Path, app: dict, now: datetime, *, fetch=fetch_stats) -> list[
         return []
     start = min(datetime.fromisoformat(e["ts"]) for e, _ in pending.values()).date()
     got = fetch(app, list(pending), start, now.date())  # raises AnalyticsError: nothing is written
+    waiting = [v for v, (_e, age) in pending.items() if v not in got and age < GIVE_UP_DAYS]
+    seen = {v: n for v, n in ((public or public_views)(waiting) if waiting else {}).items() if n <= DEAD_VIEWS}
     new = []
     for vid, (e, age) in pending.items():
-        if vid not in got and age < GIVE_UP_DAYS:
+        if vid not in got and age < GIVE_UP_DAYS and vid not in seen:
             continue  # not in the report yet: try again next run
-        st = got.get(vid, ZERO)
+        st = got.get(vid) or ({**ZERO, "views": seen[vid]} if vid in seen else ZERO)
         line = {"ts": now.isoformat(), "slot_id": e.get("slot_id"), "post_id": vid, "recipe": e.get("recipe"),
                 "combo": e.get("combo"), "hook": e.get("hook", ""), "caption_text": e.get("caption_text", ""),
                 "age_days": age, **st, "score": round(st["views"] * st["avp"] / 100, 2)}
         if vid not in got:
             line["missing"] = True
+            if vid in seen:
+                line["public_only"] = True  # views from the public count; % watched unknown (0)
         append(stats_path(root, slug), line)
         new.append(line)
     return new

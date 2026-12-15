@@ -115,3 +115,16 @@ def test_report_best_this_week():
 def test_report_no_stats_no_line():
     text = build_report({"a": {"events": [ev("dry_run")], "paused": set()}}, DAY)
     assert "best this week" not in text
+
+
+def test_report_flags_paused_format_and_weekly_summary_on_sunday():
+    def s(recipe, views, ts="2026-12-05T15:00:00+00:00"):
+        return {"ts": ts, "post_id": f"{recipe}{views}", "recipe": recipe, "views": views, "avp": 50.0,
+                "score": views / 2 if isinstance(views, int) else views}
+    stats = [s("clip", 0), s("clip", 2), s("clip", 1), s("roast", 120), s("roast", 80), s("fact", "junk")]
+    lessons = [{"text": "old"}, {"text": "Hooks about ignoring limits win."}]
+    sat = build_report({"a": {"events": [], "paused": set(), "stats": stats, "lessons": lessons}}, DAY)
+    assert "FORMAT PAUSED: clip (last 3 videos: 0, 1, 2 views)" in sat and "This week by format" not in sat
+    sun = build_report({"a": {"events": [], "paused": set(), "stats": stats, "lessons": lessons}}, date(2026, 12, 6))
+    assert "roast: 2 videos, avg 100 views, 50% watched" in sun and "clip: 3 videos, avg 1 views" in sun
+    assert sun.index("roast:") < sun.index("clip:") and "Latest lesson: Hooks about ignoring limits win." in sun

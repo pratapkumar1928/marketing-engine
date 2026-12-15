@@ -40,3 +40,23 @@ def fetch_stats(app: dict, video_ids: list[str], start: date, end: date, *, http
         status = getattr(getattr(e, "response", None), "status_code", None)
         raise AnalyticsError(f"analytics: {type(e).__name__}{f' {status}' if status else ''}") from None
     return out
+
+
+def public_views(video_ids: list[str], *, http=requests) -> dict[str, int]:
+    """{video_id: public view count} from the Data API (research key; our own videos). Analytics leaves a video
+    with no views out of its report, so this is how a 0-view Short is seen at 3 days instead of 7.
+    Any error -> {} (callers then just wait for Analytics)."""
+    from engine.config import secret
+    out = {}
+    try:
+        key = secret("YOUTUBE_RESEARCH_API_KEY")
+        for i in range(0, len(video_ids), CHUNK):
+            r = http.request("GET", "https://www.googleapis.com/youtube/v3/videos", timeout=30,
+                             headers={"x-goog-api-key": key},
+                             params={"part": "statistics", "id": ",".join(video_ids[i:i + CHUNK])})
+            r.raise_for_status()
+            for item in r.json().get("items") or []:
+                out[str(item["id"])] = int((item.get("statistics") or {}).get("viewCount") or 0)
+    except Exception:  # noqa: BLE001 - the key may be in the error: say nothing, fall back to waiting
+        return {}
+    return out

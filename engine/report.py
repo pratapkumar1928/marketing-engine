@@ -8,6 +8,7 @@ import requests
 
 from engine.config import list_apps, load_app, secret
 from engine.ledger import read
+from engine.planner import DEAD_WINDOW_DAYS, dead_recipes
 
 log = logging.getLogger(__name__)
 LIMIT = 4096
@@ -33,6 +34,28 @@ def _score(s) -> float:
         return float(s.get("score") or 0)
     except (TypeError, ValueError):
         return -1.0  # a malformed line never wins and never breaks the report
+
+
+def _num(v) -> float:
+    try:
+        return float(v or 0)
+    except (TypeError, ValueError):
+        return 0.0  # a malformed line never breaks the report
+
+
+def _weekly(week: list[dict], lessons: list) -> list[str]:
+    by: dict[str, list[dict]] = {}
+    for s in week:
+        by.setdefault(str(s.get("recipe")), []).append(s)
+    out = ["  This week by format (YouTube, measured at 3 days):"]
+    for r, rows in sorted(by.items(), key=lambda kv: -sum(_score(s) for s in kv[1]) / len(kv[1])):
+        views = sum(_num(s.get("views")) for s in rows) / len(rows)
+        avp = sum(_num(s.get("avp")) for s in rows) / len(rows)
+        out.append(f"    {r}: {len(rows)} videos, avg {views:.0f} views, {avp:.0f}% watched")
+    lesson = next((x.get("text") for x in reversed(lessons) if isinstance(x, dict) and x.get("text")), None)
+    if lesson:
+        out.append(f"  Latest lesson: {lesson}")
+    return out
 
 
 def build_report(per_app: dict[str, dict], day: date) -> str:
@@ -61,8 +84,14 @@ def build_report(per_app: dict[str, dict], day: date) -> str:
             bits = [f"{posted[p]} posted"] if posted[p] else []
             bits += [f"{dry[p]} dry-run"] if dry[p] else []
             section.insert(0, f"  {p}: {', '.join(bits)}")
-        week = [s for s in data.get("stats", []) if isinstance(s, dict)
-                and day - timedelta(days=6) <= _local_day(s) <= day]
+        stats = [s for s in data.get("stats", []) if isinstance(s, dict)]
+        end = datetime.combine(day, datetime.max.time(), TZ)
+        for r, views in sorted(dead_recipes(stats, end).items()):
+            section.append(f"  FORMAT PAUSED: {r} (last 3 videos: {', '.join(map(str, views))} views). "
+                           f"Retried automatically once these are {DEAD_WINDOW_DAYS} days old")
+        week = [s for s in stats if day - timedelta(days=6) <= _local_day(s) <= day]
+        if day.weekday() == 6 and week:  # Sunday: what the engine learned this week
+            section += _weekly(week, data.get("lessons", []))
         if week:
             b = max(week, key=_score)
             section.append(f"  best this week: https://www.youtube.com/shorts/{b.get('post_id')} "
@@ -112,7 +141,7 @@ def main(root, day_iso: str | None) -> int:
         app = load_app(root, slug)
         events = read(ledger_path(root, slug))
         per_app[slug] = {"events": events, "paused": paused_platforms(app, events),
-                         "stats": learn.read_stats(root, slug)}
+                         "stats": learn.read_stats(root, slug), "lessons": read(learn.lessons_path(root, slug))}
     text = build_report(per_app, day)
     print(text)
     send(text)
