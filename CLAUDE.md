@@ -87,7 +87,8 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   from a **separate** Google Cloud project.
 - **clip_remix is paused (weight 0, 2026-12-15):** since Dec 9 YouTube gave Flow-clip remixes 0-4 views each (roast/fact
   cards 36-112). Likely Shorts suppressing mostly-AI footage (unconfirmed). Weight 0 is allowed by the schema = never picked.
-  Before re-enabling, test one clip as a short cutaway inside a roast card. Zero-view Shorts get no Analytics row, so `learn`
+  The test is `roast_cutaway` (weight 1): hook, 1.8 s silent random clip (never a `floor:` clip), roast overlay, end
+  card. Any non-clip recipe with an `app_clip` beat gets a random clip; a fixed-dur `app_clip` has no clip audio. Zero-view Shorts get no Analytics row, so `learn`
   only records them as zeros at 7 days.
 - **Music** (`engine/music/synth.py`, stdlib only): the slot's seed picks one of 6 styles (lofi, trap, synthwave,
   chiptune, house, pop_pluck), then progression, key, tempo and a generated melody. Before 2026-12-15 every video

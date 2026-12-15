@@ -117,7 +117,12 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
     seconds = sum(8.0 if b["dur"] == "clip" else float(b["dur"]) for b in recipe["beats"]) + 0.5
     music = deps.music(seconds, Path(root) / "cache" / "music" / f"{app['slug']}_{slot.slot_id.replace('#', '_')}.wav",
                        seed=deps.rng.randrange(1 << 30))
-    clip = app_file(app, f"footage/{content['file']}") if recipe["content"] == "clip" else None
+    clip = None
+    if recipe["content"] == "clip":
+        clip = app_file(app, f"footage/{content['file']}")
+    elif any(b["block"] == "app_clip" for b in recipe["beats"]):  # cutaway in another format
+        clips = [c for c in pool(app, "clip") if not c.get("floor")]  # no fade there to hide fake subtitles
+        clip = app_file(app, f"footage/{deps.rng.choice(clips)['file']}") if clips else None
     video = deps.render(recipe, copy, content, app, broll=broll, music=music, clip=clip, out=out)
     return video, plan, copy
 

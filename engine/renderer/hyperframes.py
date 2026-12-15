@@ -123,8 +123,9 @@ def block_app_clip(i, beat, t0, dur, ctx):
     span = f'data-start="{t0}" data-duration="{dur}"'
     html_ = ""
     if src:
-        html_ += (f'      <video id="v{i}" class="clip bgvid" src="{src}" {span} data-track-index="2" muted playsinline></video>\n'
-                  f'      <audio id="a{i}" src="{src}" {span} data-track-index="10" data-volume="1"></audio>\n')
+        html_ += f'      <video id="v{i}" class="clip bgvid" src="{src}" {span} data-track-index="2" muted playsinline></video>\n'
+        if beat["dur"] == "clip":  # a short cutaway (fixed dur) stays silent: half a line of dialogue sounds broken
+            html_ += f'      <audio id="a{i}" src="{src}" {span} data-track-index="10" data-volume="1"></audio>\n'
     else:
         html_ += _bg(i, {"bg": "dark"}, t0, dur, ctx)
     if ctx["content"].get("floor"):
@@ -183,7 +184,7 @@ def build_html(recipe: dict, copy: Copy, content: dict, app: dict, srcs: dict[st
         css.append(c)
     total = round(sum(d for _b, _t, d in tl), 3)
     if srcs.get("music"):
-        vol = 0.12 if any(b["block"] == "app_clip" for b, _t, _d in tl) else 0.35
+        vol = 0.12 if any(b["block"] == "app_clip" and b["dur"] == "clip" for b, _t, _d in tl) else 0.35
         body.append(f'      <audio id="music" src="{srcs["music"]}" data-start="0" data-duration="{total}" '
                     f'data-track-index="9" data-volume="{vol}"></audio>\n')
     brand = app.get("brand", {})
