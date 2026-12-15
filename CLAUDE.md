@@ -108,6 +108,10 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   Hook type is a prompt instruction, recorded as requested, never verified. Posting time is reported, never acted on.
   Sunday report: per-ingredient and per-time lines + weekly Play installs (`engine/installs.py`, Play's Cloud Storage
   CSV via service account; secrets `PLAY_REPORTS_BUCKET`, `PLAY_REPORTS_SA_JSON`; JWT must be RS256, Google requires it).
+- **Instagram insights** (`engine/ig_insights.py`, report only): on Sundays the report reads live insights (views, reach,
+  avg watch time, likes, shares, saves) for Reels published in the last 7 days and adds an `instagram:` line plus the
+  best Reel. Nothing is stored and learning ignores it. Needs `instagram_manage_insights` on the Page token (added
+  2026-12-15; the token's data access lapses ~2027-03-15, then re-mint). Any failure = "instagram: unavailable".
 - **Music** (`engine/music/synth.py`, stdlib only): the slot's seed picks one of 6 styles (lofi, trap, synthwave,
   chiptune, house, pop_pluck), then progression, key, tempo and a generated melody. Before 2026-12-15 every video
   had the same bassline and kit (only tempo/key varied) and sounded identical. New style = one function in `STYLES`.

@@ -185,3 +185,17 @@ def test_weekly_section_uses_first_measurements():
     data = {"events": [], "paused": set(), "stats": [old28, new3], "first_stats": [old3, new3], "lessons": []}
     sun = build_report({"a": data}, date(2026, 12, 6))
     assert "roast: 1 videos, avg 80 views" in sun and "shorts/new" in sun and "shorts/old" not in sun
+
+
+def test_sunday_report_instagram_lines():
+    base = {"events": [], "paused": set(), "stats": [], "lessons": []}
+    ig = {"reels": 2, "views": 200.0, "reach": 150.0, "watch_s": 4.5, "likes": 5, "shares": 1, "saved": 2,
+          "best": ("https://ig/r1", 300)}
+    sun = build_report({"a": {**base, "instagram": ig}}, date(2026, 12, 6))
+    assert ("  instagram: 2 reels this week, avg 200 views, 150 reach, 4.5 s watched; "
+            "5 likes, 1 shares, 2 saves") in sun
+    assert "  best reel: https://ig/r1 (300 views)" in sun
+    assert "  instagram: unavailable" in build_report({"a": {**base, "instagram": None}}, date(2026, 12, 6))
+    assert "  instagram: no reels this week" in build_report(
+        {"a": {**base, "instagram": {**ig, "reels": 0, "best": None}}}, date(2026, 12, 6))
+    assert "reels this week" not in build_report({"a": {**base, "instagram": ig}}, DAY)
