@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-from engine.recipes import pool
+from engine.recipes import pool, validate_recipe
 
 log = logging.getLogger(__name__)
 NAMES = ("persona", "hook_type", "music", "ending")
@@ -54,7 +54,7 @@ def value_of(s: dict, name: str) -> str | None:
 def _yaml_list(app: dict, rel: str) -> list[dict]:
     try:
         data = yaml.safe_load((Path(app["dir"]) / rel).read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
+    except (OSError, ValueError, yaml.YAMLError):  # ValueError: not UTF-8
         return []
     return [x for x in data if isinstance(x, dict)] if isinstance(data, list) else []
 
@@ -73,6 +73,11 @@ def endings(app: dict) -> dict[str, dict]:
     return out
 
 
+def _fits(recipe: dict, ending: dict) -> bool:
+    r = with_ending(recipe, ending)
+    return not validate_recipe({**r, "beats": [{k: v for k, v in b.items() if k != "ending"} for b in r["beats"]]})
+
+
 def options_for(name: str, app: dict, recipe: dict) -> list[str]:
     if name == "persona":
         if recipe.get("content") != "roast":
@@ -83,8 +88,8 @@ def options_for(name: str, app: dict, recipe: dict) -> list[str]:
     if name == "music":
         from engine.music.synth import STYLES
         return sorted(STYLES)
-    if name == "ending":
-        return list(endings(app))
+    if name == "ending":  # only endings that keep this recipe inside 7-30 s (research recipes too)
+        return [k for k, e in endings(app).items() if _fits(recipe, e)]
     return []
 
 

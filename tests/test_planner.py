@@ -148,13 +148,13 @@ def mk_roast_app(tmp_path):
     return app
 
 
-RR = {"id": "rr", "content": "roast", "weight": 1, "beats": []}
+RR = {"id": "rr", "content": "roast", "weight": 1, "beats": [{"block": "fact", "dur": 6, "text": "content"}, {"block": "end_card", "dur": 1.6}]}
 
 
 def test_plan_carries_ingredients(tmp_path):
     app = mk_roast_app(tmp_path)
     roast = plan_slot(SLOT, app, [RR], [], random.Random(1))
-    fact = plan_slot(SLOT, app, [R1], [], random.Random(1))
+    fact = plan_slot(SLOT, app, [{**R1, "beats": RR["beats"]}], [], random.Random(1))
     assert set(roast.ingredients) == {"persona", "hook_type", "music", "ending"}
     assert set(fact.ingredients) == {"hook_type", "music", "ending"}
 

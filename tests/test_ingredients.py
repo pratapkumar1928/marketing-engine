@@ -10,8 +10,9 @@ from engine.ingredients import choose, endings, options_for, persona_of, pick, s
 
 ROOT = Path(__file__).parent.parent
 NOW = datetime(2026, 12, 20, tzinfo=timezone.utc)
-ROAST = {"id": "r", "content": "roast", "weight": 1, "beats": []}
-FACT = {"id": "f", "content": "fact", "weight": 1, "beats": []}
+BEATS = [{"block": "fact", "dur": 6, "text": "content"}, {"block": "end_card", "dur": 1.6}]
+ROAST = {"id": "r", "content": "roast", "weight": 1, "beats": BEATS}
+FACT = {"id": "f", "content": "fact", "weight": 1, "beats": BEATS}
 
 
 def st(name, value, views, avp=100.0, days_ago=1, **kw):
@@ -102,3 +103,20 @@ def test_scrollsmack_files_load():
     app = load_app(ROOT, "scrollsmack")
     assert len(options_for("hook_type", app, ROAST)) == 5 and len(options_for("ending", app, ROAST)) == 4
     assert set(choose(app, FACT, [], NOW, random.Random(1))) == {"hook_type", "music", "ending"}
+
+
+def test_endings_that_break_recipe_length_are_not_offered():
+    app = load_app(ROOT, "scrollsmack")
+    long_r = {"id": "research_x", "content": "fact", "weight": 0.1, "beats": [
+        {"block": "fact", "dur": 10, "text": "content"}, {"block": "text_beat", "dur": 19, "text": "hook"},
+        {"block": "end_card", "dur": 0.5}]}  # 29.5 s: valid alone, > 30 s with any 1.6 s+ ending
+    assert options_for("ending", app, long_r) == []
+    short_r = {**long_r, "beats": [{"block": "fact", "dur": 5.0, "text": "content"}, {"block": "end_card", "dur": 2.0}]}
+    assert options_for("ending", app, short_r) == ["icon_hold"]  # 5.0 + 1.6 < 7 s; only the 2.5 s ending fits
+
+
+def test_non_utf8_yaml_skips_the_ingredient(tmp_path):
+    app = mk_app(tmp_path, {})
+    (app["dir"] / "copy" / "endings.yaml").write_bytes(b"\xff\xfe\x00bad")
+    (app["dir"] / "copy" / "hook_types.yaml").write_bytes(b"\xff\xfe\x00bad")
+    assert endings(app) == {} and options_for("hook_type", app, FACT) == []
