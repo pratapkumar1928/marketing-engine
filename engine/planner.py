@@ -1,8 +1,10 @@
 """Pick a recipe and a content item for one slot."""
+import logging
 import math
 import random
 from datetime import datetime, timedelta
 
+from engine.ingredients import choose, persona_of
 from engine.recipes import pool
 from engine.types import Plan, Slot
 
@@ -69,7 +71,14 @@ def plan_slot(slot: Slot, app: dict, recipes: list[dict], events: list[dict], rn
     factors = recipe_factors(list(stats))
     recipe = rng.choices(choices, weights=[r["weight"] * factors.get(r["id"], 1.0) for r in choices])[0]
 
+    try:
+        ingredients = choose(app, recipe, list(stats), slot.at, rng)
+    except Exception as e:  # noqa: BLE001 - learning must never block posting
+        logging.getLogger(__name__).warning("ingredients: %s", type(e).__name__)
+        ingredients = {}
     items = pool(app, recipe["content"])
+    if ingredients.get("persona"):
+        items = [i for i in items if persona_of(str(i["id"])) == ingredients["persona"]] or items
     last_used: dict[str, datetime] = {}
     for e in history:
         last_used[e["combo"]] = datetime.fromisoformat(e["ts"])
@@ -83,4 +92,5 @@ def plan_slot(slot: Slot, app: dict, recipes: list[dict], events: list[dict], rn
         item = rng.choice(fresh)
     else:  # every item used inside the cooldown: least recently used, never stall
         item = min(items, key=lambda i: last_used[combo(i)])
-    return Plan(slot=slot, recipe_id=recipe["id"], content_id=str(item["id"]), combo=combo(item))
+    return Plan(slot=slot, recipe_id=recipe["id"], content_id=str(item["id"]), combo=combo(item),
+                ingredients=ingredients)

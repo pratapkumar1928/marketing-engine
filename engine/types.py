@@ -16,6 +16,7 @@ class Plan:
     recipe_id: str
     content_id: str
     combo: str
+    ingredients: dict[str, str] = field(default_factory=dict)  # persona / hook_type / music / ending
 
 
 @dataclass
