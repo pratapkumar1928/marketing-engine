@@ -189,7 +189,7 @@ def test_clip_path_outside_app_dir_dropped(root):
     (d / "recipes").mkdir()
     for rid in ("fact_card", "problem_app"):  # every usable recipe is the clip one
         (d / "recipes" / f"{rid}.json").write_text((ROOT / "apps/scrollsmack/recipes/clip_remix.json").read_text()
-                                                   .replace('"clip_remix"', f'"{rid}"'))
+                                                   .replace('"clip_remix"', f'"{rid}"').replace('"weight": 0', '"weight": 1'))
     c = Calls()
     run(root, NOW, deps=fake_deps(root, c), dry_run=False)
     assert c.rendered == [] and any("outside" in e.get("error", "") for e in ledger(root) if e["event"] == "dropped")
