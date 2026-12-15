@@ -1,0 +1,104 @@
+import random
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import yaml
+
+from engine import ingredients
+from engine.config import load_app
+from engine.ingredients import choose, endings, options_for, persona_of, pick, stand_in, value_of
+
+ROOT = Path(__file__).parent.parent
+NOW = datetime(2026, 12, 20, tzinfo=timezone.utc)
+ROAST = {"id": "r", "content": "roast", "weight": 1, "beats": []}
+FACT = {"id": "f", "content": "fact", "weight": 1, "beats": []}
+
+
+def st(name, value, views, avp=100.0, days_ago=1, **kw):
+    return {"ts": (NOW - timedelta(days=days_ago)).isoformat(), "views": views, "avp": avp,
+            "likes": 0, "shares": 0, "subs": 0, "ingredients": {name: value}, **kw}
+
+
+def mk_app(tmp_path, files):
+    d = tmp_path / "apps" / "a"
+    (d / "copy").mkdir(parents=True)
+    for name, text in files.items():
+        (d / "copy" / name).write_text(text, encoding="utf-8")
+    return {"slug": "a", "dir": d}
+
+
+def test_stand_in_score():
+    assert stand_in({"views": 100, "avp": 50, "likes": 2, "shares": 1, "subs": 1}) == 50 + 15 + 20
+    assert stand_in({"views": "junk"}) == 0
+
+
+def test_persona_of():
+    assert persona_of("grandma-3") == "grandma" and persona_of("court_partner-4") == "court_partner"
+
+
+def test_persona_backfilled_from_roast_combo_only():
+    assert value_of({"combo": "roast_card:grandma-1"}, "persona") == "grandma"
+    assert value_of({"combo": "fact_card:no_internet"}, "persona") is None
+    assert value_of({"combo": "roast_card:grandma-1"}, "music") is None
+    assert value_of({"ingredients": {"music": "lofi"}}, "music") == "lofi"
+
+
+def test_untested_option_still_gets_picked():
+    stats = [st("music", "lofi", 100, days_ago=d) for d in range(1, 6)]
+    picks = {pick("music", ["lofi", "trap"], stats, NOW, random.Random(i)) for i in range(50)}
+    assert picks == {"lofi", "trap"}
+
+
+def test_clear_winner_wins_most_picks():
+    stats = [st("music", "lofi", 300) for _ in range(10)] + [st("music", "trap", 5) for _ in range(10)]
+    picks = [pick("music", ["lofi", "trap"], stats, NOW, random.Random(i)) for i in range(200)]
+    assert 0.85 < picks.count("lofi") / 200 < 0.99  # winner dominates; the 10% uniform keeps trap alive
+
+
+def test_stats_older_than_60_days_and_unknown_options_ignored():
+    stats = [st("music", "lofi", 1, days_ago=90) for _ in range(20)] + [st("music", "gone", 999)]
+    picks = {pick("music", ["lofi", "trap"], stats, NOW, random.Random(i)) for i in range(50)}
+    assert picks == {"lofi", "trap"}
+
+
+def test_malformed_stats_lines_skipped():
+    stats = ["x", {"ts": "junk"}, {"ingredients": "nope", "ts": NOW.isoformat()}, st("music", "lofi", 50)]
+    assert pick("music", ["lofi", "trap"], stats, NOW, random.Random(1)) in {"lofi", "trap"}
+
+
+def test_endings_drop_bad_entries(tmp_path):
+    app = mk_app(tmp_path, {"endings.yaml": yaml.safe_dump([
+        {"id": "ok", "text": "Free on Google Play", "dur": 1.6},
+        {"id": "long", "text": "x" * 43, "dur": 1.6},
+        {"id": "slow", "text": "fine", "dur": 5.0},
+        {"id": "a b", "text": "fine", "dur": 1.6}, "junk"])})
+    assert endings(app) == {"ok": {"text": "Free on Google Play", "dur": 1.6, "icon_hold": False}}
+
+
+def test_missing_or_malformed_files_give_no_options(tmp_path):
+    assert options_for("hook_type", mk_app(tmp_path / "1", {}), FACT) == []
+    assert options_for("ending", mk_app(tmp_path / "2", {"endings.yaml": "{not: [a list"}), FACT) == []
+    assert options_for("hook_type", mk_app(tmp_path / "3", {"hook_types.yaml": "just text"}), FACT) == []
+
+
+def test_persona_only_for_roast_recipes():
+    app = load_app(ROOT, "scrollsmack")
+    assert options_for("persona", app, FACT) == []
+    assert len(options_for("persona", app, ROAST)) == 8
+
+
+def test_choose_falls_back_to_uniform_on_error(monkeypatch):
+    app = load_app(ROOT, "scrollsmack")
+
+    def boom(*a, **k):
+        raise RuntimeError("bad maths")
+    monkeypatch.setattr(ingredients, "pick", boom)
+    got = choose(app, ROAST, [], NOW, random.Random(3))
+    assert set(got) == {"persona", "hook_type", "music", "ending"}
+    assert got["music"] in options_for("music", app, ROAST)
+
+
+def test_scrollsmack_files_load():
+    app = load_app(ROOT, "scrollsmack")
+    assert len(options_for("hook_type", app, ROAST)) == 5 and len(options_for("ending", app, ROAST)) == 4
+    assert set(choose(app, FACT, [], NOW, random.Random(1))) == {"hook_type", "music", "ending"}

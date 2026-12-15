@@ -1,0 +1,6 @@
+# Hook types the planner chooses between (per-element learning). Style guidance for the copywriter, never facts.
+- {id: habit_callout, instruction: "Call out one specific phone habit, e.g. tapping ignore on a screen limit."}
+- {id: late_night, instruction: "Name a specific late-night moment, e.g. it's 1am and they're still swiping."}
+- {id: excuse, instruction: "Confront the viewer's excuse, e.g. 'five more minutes'."}
+- {id: number, instruction: "Lead with a concrete number, e.g. 'reel #400. at 2am.'"}
+- {id: question, instruction: "Ask the viewer one direct question."}
