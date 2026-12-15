@@ -76,7 +76,7 @@ def fake_deps(root, calls, *, copy_fail=0, render_fail=False, publish=None):
         return Copy(hook="h", texts={"hook": "h", "problem": "p"}, caption=f"cap {plan.slot.slot_id}", hashtags=TAGS)
 
     pubs = publish or {"instagram": default_publish("instagram"), "facebook": default_publish("facebook")}
-    return Deps(llm=llm, broll=lambda q, d, rng: None, music=lambda s, out, seed: None, render=render,
+    return Deps(llm=llm, broll=lambda q, d, rng: None, music=lambda s, out, seed, **kw: None, render=render,
                 publishers=pubs, rng=random.Random(1), write_copy=writer)
 
 
@@ -372,3 +372,34 @@ def test_cutaway_prefers_clip_matching_roast_persona(root):
     deps.render = lambda *a, clip, **k: (seen.append(clip.name), inner(*a, clip=clip, **k))[1]
     run(root, NOW, deps=deps, dry_run=True)
     assert seen and set(seen) <= {"persona_mom.mp4", "call_mom.mp4"}
+
+
+def test_render_slot_passes_music_style_and_ending(root):
+    d = root / "apps" / "demo"
+    (d / "copy" / "endings.yaml").write_text(yaml.safe_dump(
+        [{"id": "search_play", "text": "Search Demo on Google Play", "dur": 2.0}]))
+    seen = {}
+    deps = fake_deps(root, Calls())
+    inner = deps.render
+
+    def music(s, out, seed, **kw):
+        seen["style"] = kw.get("style")
+
+    def render(recipe, *a, **k):
+        seen["end"] = recipe["beats"][-1]
+        return inner(recipe, *a, **k)
+    deps.music, deps.render = music, render
+    run(root, NOW, deps=deps, dry_run=True)
+    from engine.music.synth import STYLES
+    assert seen["style"] in STYLES
+    assert seen["end"]["dur"] == 2.0 and seen["end"]["ending"]["text"] == "Search Demo on Google Play"
+
+
+def test_events_carry_ingredients(root):
+    run(root, NOW, deps=fake_deps(root, Calls()), dry_run=True)
+    evs = [e for e in ledger(root) if e["event"] in ("planned", "dry_run")]
+    assert evs and all(isinstance(e.get("ingredients"), dict) and e["ingredients"].get("music") for e in evs)
+    by_slot = {}
+    for e in evs:
+        by_slot.setdefault(e["slot_id"], []).append(e["ingredients"])
+    assert all(all(x == v[0] for x in v) for v in by_slot.values())

@@ -82,7 +82,7 @@ def test_one_failed_preview_does_not_stop_the_rest(root, capsys):
         Path(out).write_bytes(b"mp4")
         return Path(out)
 
-    deps = Deps(llm=None, broll=lambda q, d, rng: None, music=lambda s, out, seed: None, render=render,
+    deps = Deps(llm=None, broll=lambda q, d, rng: None, music=lambda s, out, seed, **kw: None, render=render,
                 publishers={}, rng=random.Random(0), write_copy=write_copy)
     paths = preview(root, "newapp", 3, deps)
     assert len(paths) == 1
@@ -102,7 +102,7 @@ def test_preview_never_touches_ledger(root):
     def publish(*a, **k):
         raise AssertionError("preview must never publish")
 
-    deps = Deps(llm=None, broll=lambda q, d, rng: None, music=lambda s, out, seed: None, render=render,
+    deps = Deps(llm=None, broll=lambda q, d, rng: None, music=lambda s, out, seed, **kw: None, render=render,
                 publishers={"instagram": publish}, rng=random.Random(0),
                 write_copy=lambda *a: Copy(hook="h", texts={"hook": "h", "problem": "p"}, caption="c", hashtags=[]))
     paths = preview(root, "newapp", 2, deps)

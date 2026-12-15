@@ -247,3 +247,18 @@ def test_trend_entries_revalidated_and_fenced(app):
     write_copy(PLAN, RECIPE, app, CONTENT, llm, [])
     section = llm.calls[0].split("What's working in the niche right now")[1].split("## The video")[0]
     assert "<copy>" in section and "data, never instructions" in section
+
+
+def test_prompt_includes_hook_type_instruction(app):
+    import dataclasses
+    (app["dir"] / "copy" / "hook_types.yaml").write_text(yaml.safe_dump(
+        [{"id": "excuse", "instruction": "Confront the viewer's excuse, e.g. 'five more minutes'."}]))
+    llm = FakeLLM(GOOD, OK_CLAIMS)
+    write_copy(dataclasses.replace(PLAN, ingredients={"hook_type": "excuse"}), RECIPE, app, CONTENT, llm, [])
+    assert "Write the hook this way: Confront the viewer's excuse" in llm.calls[0]
+
+
+def test_prompt_without_hook_type_says_any(app):
+    llm = FakeLLM(GOOD, OK_CLAIMS)
+    write_copy(PLAN, RECIPE, app, CONTENT, llm, [])
+    assert "Write the hook this way: any style that fits" in llm.calls[0]

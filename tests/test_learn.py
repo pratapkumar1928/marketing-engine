@@ -179,3 +179,10 @@ def test_zero_view_video_recorded_at_3_days_from_public_count(tmp_path, app):
 def test_public_count_unavailable_keeps_waiting(tmp_path, app):
     post(tmp_path, "v", 3)
     assert learn.measure(tmp_path, app, NOW, fetch=Fetch(), public=lambda ids: {}) == []
+
+
+def test_measure_copies_ingredients(tmp_path, app):
+    post(tmp_path, "new", 4, ingredients={"music": "lofi"})
+    post(tmp_path, "old", 4)
+    new = {s["post_id"]: s for s in learn.measure(tmp_path, app, NOW, fetch=Fetch({"new": STATS, "old": STATS}))}
+    assert new["new"]["ingredients"] == {"music": "lofi"} and "ingredients" not in new["old"]

@@ -133,3 +133,53 @@ def test_planner_skips_dead_recipe(tmp_path):
     stats = [stat("r1", 0), stat("r1", 0), stat("r1", 0), stat("r2", 90), stat("r2", 60), stat("r2", 70)]
     picks = {plan_slot(SLOT, app, [R1, R2], [], random.Random(i), stats=stats).recipe_id for i in range(30)}
     assert picks == {"r2"}
+
+
+def mk_roast_app(tmp_path):
+    from pathlib import Path as _P
+    app = mk_app(tmp_path)
+    d = app["dir"]
+    (d / "copy").mkdir()
+    (d / "copy" / "roasts.yaml").write_text(yaml.safe_dump(
+        [{"id": f"{p}-{i}", "persona": p, "headline": "h", "subtitle": "s"} for p in ("mom", "ex") for i in range(3)]))
+    root = _P(__file__).parent.parent / "apps" / "scrollsmack" / "copy"
+    for f in ("hook_types.yaml", "endings.yaml"):
+        (d / "copy" / f).write_text((root / f).read_text(encoding="utf-8"), encoding="utf-8")
+    return app
+
+
+RR = {"id": "rr", "content": "roast", "weight": 1, "beats": [{"block": "fact", "dur": 6, "text": "content"}, {"block": "end_card", "dur": 1.6}]}
+
+
+def test_plan_carries_ingredients(tmp_path):
+    app = mk_roast_app(tmp_path)
+    roast = plan_slot(SLOT, app, [RR], [], random.Random(1))
+    fact = plan_slot(SLOT, app, [{**R1, "beats": RR["beats"]}], [], random.Random(1))
+    assert set(roast.ingredients) == {"persona", "hook_type", "music", "ending"}
+    assert set(fact.ingredients) == {"hook_type", "music", "ending"}
+
+
+def test_roast_line_matches_persona(tmp_path):
+    from engine.ingredients import persona_of
+    app = mk_roast_app(tmp_path)
+    for i in range(30):
+        p = plan_slot(SLOT, app, [RR], [], random.Random(i))
+        assert persona_of(p.content_id) == p.ingredients["persona"]
+
+
+def test_persona_cooldown_falls_back_within_persona(tmp_path, monkeypatch):
+    from engine import planner
+    app = mk_roast_app(tmp_path)
+    monkeypatch.setattr(planner, "choose", lambda *a, **k: {"persona": "mom"})
+    events = [planned("rr", "mom-0", 1), planned("rr", "mom-1", 3), planned("rr", "mom-2", 2)]
+    assert plan_slot(SLOT, app, [RR], events, random.Random(0)).content_id == "mom-1"
+
+
+def test_choose_crash_never_blocks_planning(tmp_path, monkeypatch):
+    from engine import planner
+
+    def boom(*a, **k):
+        raise RuntimeError("x")
+    monkeypatch.setattr(planner, "choose", boom)
+    p = plan_slot(SLOT, mk_roast_app(tmp_path), [RR], [], random.Random(0))
+    assert p.ingredients == {} and p.content_id

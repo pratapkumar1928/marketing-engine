@@ -1,0 +1,6 @@
+# End-card install messages the planner chooses between. Fixed, human-approved text: must stay true to facts.yaml.
+# text <= 42 characters, dur 1.0-3.0 s. icon_hold: the app icon is shown large.
+- {id: free_play, text: "Free on Google Play", dur: 1.6, icon_hold: false}
+- {id: search_play, text: "Search ScrollSmack on Google Play", dur: 1.6, icon_hold: false}
+- {id: roasted_tonight, text: "Get roasted tonight · Free on Google Play", dur: 1.6, icon_hold: false}
+- {id: icon_hold, text: "Free on Google Play", dur: 2.5, icon_hold: true}

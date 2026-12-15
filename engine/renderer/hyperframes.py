@@ -143,8 +143,10 @@ def block_end_card(i, beat, t0, dur, ctx):
     app, srcs = ctx["app"], ctx["srcs"]
     facts = pool(app, "fact")
     line = facts[0]["text"] if facts else ""
-    icon = f'<img id="icon{i}" class="end-icon" src="{srcs["icon"]}" alt="" />' if srcs.get("icon") else ""
-    badge = _e("▶  " + str(app.get("tagline", "Free on Google Play")).upper())
+    ending = beat.get("ending") or {}
+    cls = "end-icon end-icon-hold" if ending.get("icon_hold") else "end-icon"
+    icon = f'<img id="icon{i}" class="{cls}" src="{srcs["icon"]}" alt="" />' if srcs.get("icon") else ""
+    badge = _e("▶  " + str(ending.get("text") or app.get("tagline", "Free on Google Play")).upper())
     html_ = (f'      <div id="c{i}" class="clip bg-dark" data-start="{t0}" data-duration="{dur}" data-track-index="7"><div>\n'
              f'        {icon}\n'
              f'        <span id="n{i}" class="txt display end-c" style="left:{L}px;top:720px;width:{W}px;font-size:84px">{_e(app.get("name"))}</span>\n'
