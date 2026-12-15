@@ -349,3 +349,26 @@ def test_cutaway_recipe_gets_a_clip_without_floor(root):
     deps.render = lambda *a, clip, **k: (seen.append(clip), inner(*a, clip=clip, **k))[1]
     run(root, NOW, deps=deps, dry_run=True)
     assert seen and all(c is not None and c.name == "ok.mp4" for c in seen)
+
+
+def test_cutaway_prefers_clip_matching_roast_persona(root):
+    d = root / "apps" / "demo"
+    (d / "footage").mkdir()
+    clips = [{"id": i, "file": f"{i}.mp4", "dur": 8} for i in ["persona_mom", "call_mom"] + [f"skit_{n}" for n in range(30)]]
+    for c in clips:
+        (d / "footage" / c["file"]).write_bytes(b"x")
+    (d / "footage" / "clips.yaml").write_text(yaml.safe_dump(clips))
+    (d / "copy" / "roasts.yaml").write_text(yaml.safe_dump(
+        [{"id": "mom-1", "persona": "Mom", "headline": "h", "subtitle": "s"}]))
+    (d / "recipes").mkdir()
+    for f in (root / "recipes").glob("*.json"):
+        f.unlink()
+    (d / "recipes" / "cut.json").write_text(json.dumps({"id": "cut", "content": "roast", "weight": 1, "beats": [
+        {"block": "hook_text", "dur": 2.2, "text": "hook"}, {"block": "app_clip", "dur": 1.8},
+        {"block": "app_overlay", "dur": 3.4, "text": "content"}, {"block": "end_card", "dur": 1.6}]}))
+    seen = []
+    deps = fake_deps(root, Calls())
+    inner = deps.render
+    deps.render = lambda *a, clip, **k: (seen.append(clip.name), inner(*a, clip=clip, **k))[1]
+    run(root, NOW, deps=deps, dry_run=True)
+    assert seen and set(seen) <= {"persona_mom.mp4", "call_mom.mp4"}

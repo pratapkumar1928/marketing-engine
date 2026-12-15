@@ -122,6 +122,8 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
         clip = app_file(app, f"footage/{content['file']}")
     elif any(b["block"] == "app_clip" for b in recipe["beats"]):  # cutaway in another format
         clips = [c for c in pool(app, "clip") if not c.get("floor")]  # no fade there to hide fake subtitles
+        who = "_" + str(content["id"]).rsplit("-", 1)[0]  # roast "grandma-3" -> persona_grandma, call_grandma
+        clips = [c for c in clips if str(c["id"]).endswith(who)] or clips
         clip = app_file(app, f"footage/{deps.rng.choice(clips)['file']}") if clips else None
     video = deps.render(recipe, copy, content, app, broll=broll, music=music, clip=clip, out=out)
     return video, plan, copy
