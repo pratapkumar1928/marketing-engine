@@ -1,0 +1,397 @@
+[
+ {
+  "video_id": "NuvQVwoq-lg",
+  "url": "https://www.youtube.com/shorts/NuvQVwoq-lg",
+  "hook_pattern": "setup of a comparison riddle featuring two characters",
+  "first_frame": "3D animated football players sitting on a couch with gadgets",
+  "idea": "A trick visual riddle asks which character is procrastinating before turning the spotlight on the viewer.",
+  "payoff_at_s": 11,
+  "length_s": 13,
+  "beats": [
+   {
+    "kind": "riddle premise",
+    "dur_s": 4.5,
+    "text_style": "captions"
+   },
+   {
+    "kind": "question",
+    "dur_s": 3.0,
+    "text_style": "captions"
+   },
+   {
+    "kind": "countdown",
+    "dur_s": 3.5,
+    "text_style": "big centered black"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 2.0,
+    "text_style": "captions"
+   }
+  ],
+  "format": "overlay_reveal"
+ },
+ {
+  "video_id": "z5MV1S9OpQg",
+  "url": "https://www.youtube.com/shorts/z5MV1S9OpQg",
+  "hook_pattern": "Relinquishing personal control to strangers under a strict countdown timer",
+  "first_frame": "A young man talking to the camera while holding up a tablet with a timer",
+  "idea": "Surrendering control of your hair styling to random video-chat strangers with a conditional consequence based on a final",
+  "payoff_at_s": 50,
+  "length_s": 55,
+  "beats": [
+   {
+    "kind": "talking_head",
+    "dur_s": 4,
+    "text_style": "captions"
+   },
+   {
+    "kind": "cutaway_rule",
+    "dur_s": 4,
+    "text_style": "captions"
+   },
+   {
+    "kind": "talking_head",
+    "dur_s": 4,
+    "text_style": "captions"
+   },
+   {
+    "kind": "split_screen",
+    "dur_s": 13,
+    "text_style": "captions"
+   },
+   {
+    "kind": "split_screen",
+    "dur_s": 9,
+    "text_style": "captions"
+   },
+   {
+    "kind": "montage",
+    "dur_s": 4,
+    "text_style": "captions"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 4,
+    "text_style": "captions"
+   },
+   {
+    "kind": "split_screen",
+    "dur_s": 9,
+    "text_style": "captions"
+   },
+   {
+    "kind": "talking_head",
+    "dur_s": 4,
+    "text_style": "captions"
+   }
+  ],
+  "format": "split_screen"
+ },
+ {
+  "video_id": "f3rA26ab7cY",
+  "url": "https://www.youtube.com/shorts/f3rA26ab7cY",
+  "hook_pattern": "Relatable family trope setup with situational title card",
+  "first_frame": "Woman sweeping living room floor looking suspiciously around",
+  "idea": "A mother sabotages all devices to stop her family's screen time, only to binge TV herself once they leave.",
+  "payoff_at_s": 22.0,
+  "length_s": 25.0,
+  "beats": [
+   {
+    "kind": "skit setup",
+    "dur_s": 3.5,
+    "text_style": "header banner"
+   },
+   {
+    "kind": "escalation",
+    "dur_s": 7.5,
+    "text_style": "header banner"
+   },
+   {
+    "kind": "sabotage",
+    "dur_s": 6.0,
+    "text_style": "header banner"
+   },
+   {
+    "kind": "apparent victory",
+    "dur_s": 4.0,
+    "text_style": "header banner"
+   },
+   {
+    "kind": "hypocritical payoff",
+    "dur_s": 4.0,
+    "text_style": "header banner"
+   }
+  ],
+  "format": "comedy_skit"
+ },
+ {
+  "video_id": "bN_FGkeIAWY",
+  "url": "https://www.youtube.com/shorts/bN_FGkeIAWY",
+  "hook_pattern": "Generational time-lapse cautionary tale showing rapid aging",
+  "first_frame": "A woman glued to her phone while holding a fork over food, labeled MOM",
+  "idea": "A phone-obsessed parent misses their child growing up, leading to a tragic role-reversal decades later.",
+  "payoff_at_s": 21.0,
+  "length_s": 22.6,
+  "beats": [
+   {
+    "kind": "skit",
+    "dur_s": 6.0,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "skit",
+    "dur_s": 2.5,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "skit",
+    "dur_s": 4.0,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "end card",
+    "dur_s": 1.0,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "skit",
+    "dur_s": 5.0,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 4.1,
+    "text_style": "big centered white"
+   }
+  ],
+  "format": "narrative_skit"
+ },
+ {
+  "video_id": "yAfqLRi6oVA",
+  "url": "https://www.youtube.com/shorts/yAfqLRi6oVA",
+  "hook_pattern": "Pattern interrupt command followed by exclusive audience qualification",
+  "first_frame": "Hands preparing to pour canned soda into a spiral glass straw",
+  "idea": "An algorithmic growth hack promising viral reach paired with oddly satisfying ASMR b-roll clips.",
+  "payoff_at_s": 20.0,
+  "length_s": 25.0,
+  "beats": [
+   {
+    "kind": "hook",
+    "dur_s": 2.0,
+    "text_style": "captions"
+   },
+   {
+    "kind": "audience qualification",
+    "dur_s": 3.5,
+    "text_style": "captions"
+   },
+   {
+    "kind": "engagement prompt",
+    "dur_s": 5.0,
+    "text_style": "captions"
+   },
+   {
+    "kind": "step-by-step hack walkthrough",
+    "dur_s": 9.0,
+    "text_style": "captions"
+   },
+   {
+    "kind": "payoff claim and final call to action",
+    "dur_s": 5.5,
+    "text_style": "captions"
+   }
+  ],
+  "format": "text_over_broll"
+ },
+ {
+  "video_id": "d5vDGLGEPaI",
+  "url": "https://www.youtube.com/shorts/d5vDGLGEPaI",
+  "hook_pattern": "Satisfying real-time drawing process starting from simple geometric marks",
+  "first_frame": "Hand drawing a precise pencil line on clean white paper",
+  "idea": "Step-by-step creation of a vibrant 3D optical illusion drawing using simple perspective rules",
+  "payoff_at_s": 28.5,
+  "length_s": 30.6,
+  "beats": [
+   {
+    "kind": "drawing_setup",
+    "dur_s": 8.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "perspective_lines",
+    "dur_s": 6.8,
+    "text_style": "none"
+   },
+   {
+    "kind": "depth_construction",
+    "dur_s": 6.3,
+    "text_style": "none"
+   },
+   {
+    "kind": "coloring_and_shading",
+    "dur_s": 6.8,
+    "text_style": "none"
+   },
+   {
+    "kind": "final_reveal",
+    "dur_s": 2.2,
+    "text_style": "none"
+   }
+  ],
+  "format": "art_timelapse"
+ },
+ {
+  "video_id": "0dkFtWK66Vg",
+  "url": "https://www.youtube.com/shorts/0dkFtWK66Vg",
+  "hook_pattern": "Disgruntled child making an official complaint call to an authority figure",
+  "first_frame": "Grumpy toddler holding a cell phone with mother sitting on a sofa in the background",
+  "idea": "An AI-animated baby calls his father to dramatically complain that his mother is ignoring him and scrolling on TikTok.",
+  "payoff_at_s": 26.5,
+  "length_s": 28.5,
+  "beats": [
+   {
+    "kind": "intro_dialogue",
+    "dur_s": 5.0,
+    "text_style": "dynamic animated captions"
+   },
+   {
+    "kind": "rising_complaint",
+    "dur_s": 10.0,
+    "text_style": "dynamic animated captions"
+   },
+   {
+    "kind": "rant_escalation",
+    "dur_s": 9.5,
+    "text_style": "dynamic animated captions"
+   },
+   {
+    "kind": "punchline_threat",
+    "dur_s": 4.0,
+    "text_style": "dynamic animated captions"
+   }
+  ],
+  "format": "ai_character_skit"
+ },
+ {
+  "video_id": "vbR8iiWv9iE",
+  "url": "https://www.youtube.com/shorts/vbR8iiWv9iE",
+  "hook_pattern": "POV relatable category gallery using rapid face filter transformations",
+  "first_frame": "Young man in dark jacket talking to camera with title card overlay",
+  "idea": "Parodying common student study styles paired with increasingly ridiculous face filter reveals",
+  "payoff_at_s": 15.0,
+  "length_s": 17.0,
+  "beats": [
+   {
+    "kind": "hook setup",
+    "dur_s": 1.5,
+    "text_style": "centered white subtitles with black outline"
+   },
+   {
+    "kind": "filter reveal transition 1",
+    "dur_s": 2.5,
+    "text_style": "centered white subtitles with black outline"
+   },
+   {
+    "kind": "filter reveal transition 2",
+    "dur_s": 2.5,
+    "text_style": "centered white subtitles with black outline"
+   },
+   {
+    "kind": "filter reveal transition 3",
+    "dur_s": 2.5,
+    "text_style": "centered white subtitles with black outline"
+   },
+   {
+    "kind": "filter reveal transition 4",
+    "dur_s": 3.5,
+    "text_style": "centered white subtitles with black outline"
+   },
+   {
+    "kind": "punchline filter reveal",
+    "dur_s": 4.5,
+    "text_style": "centered white subtitles with black outline"
+   }
+  ],
+  "format": "pov_skit"
+ },
+ {
+  "video_id": "ZQjS3xub204",
+  "url": "https://www.youtube.com/shorts/ZQjS3xub204",
+  "hook_pattern": "relatable shared struggle premise + disruptive public stunt teaser",
+  "first_frame": "A student confronting another student in a college library",
+  "idea": "Procrastinating during finals week by projecting social media reels onto a giant public library screen",
+  "payoff_at_s": 24.0,
+  "length_s": 28.7,
+  "beats": [
+   {
+    "kind": "hook teaser",
+    "dur_s": 2.0,
+    "text_style": "centered headline with speech captions"
+   },
+   {
+    "kind": "setup",
+    "dur_s": 4.0,
+    "text_style": "centered headline with speech captions"
+   },
+   {
+    "kind": "reaction montage",
+    "dur_s": 9.5,
+    "text_style": "centered headline with speech captions"
+   },
+   {
+    "kind": "confrontation",
+    "dur_s": 8.5,
+    "text_style": "centered headline with speech captions"
+   },
+   {
+    "kind": "payoff",
+    "dur_s": 4.7,
+    "text_style": "centered headline with speech captions"
+   }
+  ],
+  "format": "public_prank"
+ },
+ {
+  "video_id": "WHdY0YGvq6s",
+  "url": "https://www.youtube.com/shorts/WHdY0YGvq6s",
+  "hook_pattern": "Generational time-lapse skit contrasting ages with repeating behavior",
+  "first_frame": "A woman at a dining table distracted by her phone holding a fork",
+  "idea": "A phone-obsessed parent feeds their child through the years until the roles reverse, ending in poignant regret.",
+  "payoff_at_s": 20,
+  "length_s": 21,
+  "beats": [
+   {
+    "kind": "text over footage",
+    "dur_s": 4,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "text over footage",
+    "dur_s": 3,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "text over footage",
+    "dur_s": 4,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "text card",
+    "dur_s": 2,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "text over footage",
+    "dur_s": 5,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 3,
+    "text_style": "big centered white"
+   }
+  ],
+  "format": "pov_skit"
+ }
+]
