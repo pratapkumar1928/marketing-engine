@@ -147,5 +147,6 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   `HYPERFRAMES_BROWSER_PATH` to system Chrome on Windows).
 - Dashboard data (private page, never committed): `python tools/dashboard_data.py <app> [--installs N --installs-date D]`
   → `cache/dashboard_<app>.json` (YouTube stats + live Instagram/TikTok, read-only, TikTok token never refreshed).
-  Claude publishes it as a private claude.ai page; "refresh the dashboard" = rerun + republish.
+  and `cache/dashboard_<app>.html` (template `tools/dashboard.html`, data embedded). Claude uploads that HTML to the
+  private claude.ai page 7c13bb83-b491-4c5d-a94e-04c5185960b8; "refresh the dashboard" = rerun + republish.
 - Local dry run: `DRY_RUN=1 python -m engine.main run --now <ISO>`. Delete `state/` afterwards: it's real ledger data.

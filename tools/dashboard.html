@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketing dashboard</title>
+<meta name="claude:search" content="A private marketing dashboard for short videos posted to YouTube Shorts, Instagram Reels and TikTok. It shows login health for each source, average views per platform, views by posting day, average views by video format and platform, the top ten videos, and which ingredients work on YouTube. Ruled newspaper-style layout with line and bar charts.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e8eceb);--mute:light-dark(#5c6366,#9aa5a7);--rule:light-dark(#d9dcdd,#26343a);--teal:light-dark(#0b5d63,#5fb7bd);--panel:light-dark(#f4f6f6,#121d20);
+--youtube:light-dark(#257de0,#338ced);--instagram:light-dark(#f47230,#e76624);--tiktok:light-dark(#00b894,#00a888);--warn:light-dark(#9a5b00,#f2a600);--bad:light-dark(#b3261e,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px);border-bottom:1px solid var(--rule)}
+.wrap{max-width:1240px;margin:auto}
+h1{font:400 clamp(30px,4.6vw,48px)/1.08 "Libre Caslon Text",Georgia,serif;margin:0 0 10px}
+h2{font:400 26px/1.15 "Libre Caslon Text",Georgia,serif;margin:0 0 4px}
+p{margin:0}.sub,.note{color:var(--mute)}.note{font-size:14px;margin-top:6px}
+.health{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-size:15px}
+.health span b{font-weight:600}.ok{color:var(--teal)}.stale{color:var(--warn)}.failed{color:var(--bad)}
+.warn{margin-top:12px;padding:10px 14px;border-left:3px solid var(--warn);background:var(--panel);font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));border-top:2px solid var(--ink)}
+.kpi{padding:16px 16px 18px 0;border-bottom:1px solid var(--rule)}
+.kpi h3{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.kpi .big{font:400 44px/1.1 "Libre Caslon Text",Georgia,serif;margin:6px 0 2px}
+.kpi.dim{opacity:.55}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:32px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:10px 0}
+.legend span{display:flex;align-items:center;gap:6px}
+#line{width:100%;height:280px;display:block;overflow:visible}
+#line text{font-size:12px;fill:var(--mute)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:6px;font-size:13px;line-height:1.4;display:none;z-index:5;max-width:240px}
+.fmt{padding:12px 0;border-bottom:1px solid var(--rule)}
+.fmt h3{font-size:15px;font-weight:600;margin:0 0 6px}
+.row{display:grid;grid-template-columns:84px minmax(0,1fr) 96px;align-items:center;gap:10px;font-size:14px;margin:3px 0}
+.bar{height:12px;border-radius:0 4px 4px 0}.track{background:var(--panel)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.best{color:var(--teal);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--rule);padding:8px 10px 8px 0;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+a{color:var(--teal)}a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 32px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<section class="band"><div class="wrap">
+<h1 id="finding">Marketing dashboard</h1>
+<p class="sub" id="asof"></p>
+<div class="health" id="health"></div>
+<div id="warnings"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<div class="kpis" id="kpis"></div>
+<p class="note">Averages are over every video we have numbers for: YouTube from the engine's measurements (3, 7 and 28 days after posting), Instagram and TikTok read live. YouTube watch is average % watched (over 100% means people re-watch); Instagram watch is seconds.</p>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+<div id="daily-card">
+<h2>Views by posting day</h2>
+<p class="sub">Total views so far of the videos posted each day.</p>
+<div class="legend" id="lineLegend"></div>
+<svg id="line" role="img" aria-label="Line chart of views by posting day, one line per platform"></svg>
+</div>
+<div id="formats-card">
+<h2>Which formats work where</h2>
+<p class="sub">Average views per video; n = videos.</p>
+<div id="formats"></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 id="top-title">Top 10 videos</h2>
+<div class="scroll"><table class="stack" id="top"><thead><tr><th>Hook</th><th>Format</th><th>Platform</th><th>Posted</th><th class="n">Views</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 id="ingredients-title">What's working on YouTube</h2>
+<p class="sub">Average views by roast character, hook type, music and ending (picked per video since Dec 15).</p>
+<div class="kinds" id="kinds"></div>
+</div></section>
+<div class="tip" id="tip"></div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const P = ['youtube', 'instagram', 'tiktok'];
+const NAME = {youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok'};
+const FMT = {unmatched: 'No caption / not from the engine'};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const num = n => n == null ? '–' : Math.round(n).toLocaleString();
+const day = s => new Date(s + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+const col = p => `var(--${p})`;
+const src = D.sources || {};
+const safeUrl = u => /^https?:\/\//.test(u || '') ? u : '';
+const $ = id => document.getElementById(id);
+
+// headline: the best format x platform with at least 3 videos
+const ranked = (D.formats || []).filter(f => f.videos >= 3 && f.format !== 'unmatched').sort((a, b) => b.avg_views - a.avg_views);
+const top = ranked[0];
+$('finding').textContent = top ? `${top.format.replace(/_/g, ' ')} on ${NAME[top.platform]} leads, at ${num(top.avg_views)} views a video` : 'Marketing dashboard';
+$('asof').textContent = `ScrollSmack · data as of ${new Date(D.generated_at).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}`;
+
+const MARK = {ok: '✓', stale: '!', failed: '✕'};
+$('health').innerHTML = '<span><b>Logins</b></span>' + P.filter(p => src[p]).map(p => {
+  const h = src[p], st = h.status;
+  const txt = st === 'ok' ? 'ok' : st === 'stale' ? `stale, numbers from ${day(h.as_of)}` : 'failed';
+  return `<span class="${st}">${MARK[st]} ${NAME[p]} ${esc(txt)}${h.expires ? ` <span class="sub">(expires ${esc(day(h.expires))})</span>` : ''}</span>`;
+}).join('');
+$('warnings').innerHTML = (D.warnings || []).map(w => `<p class="warn">${esc(w)}</p>`).join('');
+
+const pl = D.platforms || {};
+$('kpis').innerHTML = P.filter(p => pl[p]).map(p => {
+  const k = pl[p], st = (src[p] || {}).status;
+  const watch = k.avg_watch == null ? '' : p === 'youtube' ? ` · ${num(k.avg_watch)}% watched` : ` · ${k.avg_watch.toFixed(1)} s watched`;
+  return `<div class="kpi${st && st !== 'ok' ? ' dim' : ''}" id="kpi-${p}"><h3><i class="dot" style="background:${col(p)}"></i>${NAME[p]}</h3>
+  <div class="big">${num(k.avg_views)}</div><p>avg views · ${k.videos} videos${watch}</p>
+  <p class="sub">${num(k.likes)} likes · ${k.comments == null ? 'comments n/a' : num(k.comments) + ' comments'} · ${num(k.shares)} shares</p>
+  ${st && st !== 'ok' ? `<p class="stale">as of ${esc(day(src[p].as_of))}</p>` : ''}</div>`;
+}).join('') + (D.installs ? `<div class="kpi" id="kpi-installs"><h3>Play installs</h3><div class="big">${num(D.installs.total)}</div><p>total, all time</p><p class="sub">read from Play Console ${esc(day(D.installs.as_of))}</p></div>` : '');
+
+// formats: one group per format, a bar per platform
+const groups = {};
+for (const f of D.formats || []) (groups[f.format] ||= []).push(f);
+const order = Object.keys(groups).sort((a, b) => (a === 'unmatched') - (b === 'unmatched') || Math.max(...groups[b].map(x => x.avg_views)) - Math.max(...groups[a].map(x => x.avg_views)));
+const maxF = Math.max(1, ...(D.formats || []).map(f => f.avg_views));
+$('formats').innerHTML = order.map(f => `<div class="fmt"><h3>${esc(FMT[f] || f.replace(/_/g, ' '))}</h3>` +
+  P.map(p => groups[f].find(x => x.platform === p)).filter(Boolean).map(x => `<div class="row" title="${esc(NAME[x.platform])}: ${num(x.avg_views)} avg views over ${x.videos} videos">
+  <span>${NAME[x.platform]}</span><span class="track"><i class="bar" style="display:block;width:${(x.avg_views / maxF * 100).toFixed(1)}%;background:${col(x.platform)}"></i></span>
+  <span class="v${top && x === top ? ' best' : ''}">${num(x.avg_views)} <span class="sub">n=${x.videos}</span></span></div>`).join('') + '</div>').join('');
+
+// top 10
+$('top').tBodies[0].innerHTML = (D.top || []).map(v => {
+  const u = safeUrl(v.url), hook = esc(v.hook || '(no hook recorded)');
+  return `<tr><td>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${hook}</a>` : hook}</td><td>${esc(FMT[v.format] || v.format)}</td>
+  <td><i class="dot" style="background:${col(v.platform)}"></i> ${NAME[v.platform] || esc(v.platform)}</td><td>${esc(day(v.posted))}</td><td class="n">${num(v.views)}</td></tr>`;
+}).join('');
+
+// ingredients
+const kinds = {persona: 'Roast character', hook_type: 'Hook type', music: 'Music', ending: 'Ending'};
+const ing = D.ingredients || [];
+const maxI = Math.max(1, ...ing.map(r => r.avg_views));
+$('kinds').innerHTML = ing.length ? Object.keys(kinds).map(k => {
+  const rows = ing.filter(r => r.kind === k).sort((a, b) => b.avg_views - a.avg_views);
+  return rows.length ? `<div class="fmt"><h3>${kinds[k]}</h3>${rows.map(r => `<div class="row"><span>${esc(r.option)}</span>
+  <span class="track"><i class="bar" style="display:block;width:${(r.avg_views / maxI * 100).toFixed(1)}%;background:var(--teal)"></i></span>
+  <span class="v">${num(r.avg_views)} <span class="sub">n=${r.videos}</span></span></div>`).join('')}</div>` : '';
+}).join('') : '<p class="note">No measured videos with these picks yet: YouTube measures a video 3 days after posting, so the first ones appear around Dec 18.</p>';
+
+// line chart
+const svg = $('line'), tip = $('tip');
+const dates = [...new Set((D.daily || []).map(d => d.date))].sort();
+const lines = P.filter(p => pl[p]).map(p => ({p, vals: dates.map(dt => ((D.daily || []).find(d => d.date === dt && d.platform === p) || {}).views ?? null)}));
+$('lineLegend').innerHTML = lines.map(l => `<span><i class="dot" style="background:${col(l.p)}"></i>${NAME[l.p]}</span>`).join('');
+function draw() {
+  const W = svg.clientWidth, H = 280, m = {l: 44, r: 10, t: 10, b: 26};
+  if (!W || !dates.length) return;
+  const max = Math.max(1, ...lines.flatMap(l => l.vals.filter(v => v != null)));
+  const x = i => m.l + (dates.length < 2 ? 0 : i * (W - m.l - m.r) / (dates.length - 1));
+  const y = v => H - m.b - v / max * (H - m.t - m.b);
+  const ticks = [0, max / 2, max].map(Math.round);
+  const every = Math.ceil(dates.length / Math.max(2, Math.floor((W - m.l) / 70)));
+  let s = ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${num(t)}</text>`).join('');
+  s += dates.map((d, i) => i % every ? '' : `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(day(d))}</text>`).join('');
+  for (const l of lines) {
+    let path = '', pen = false;
+    l.vals.forEach((v, i) => { if (v == null) { pen = false; return; } path += `${pen ? 'L' : 'M'}${x(i)},${y(v)}`; pen = true; });
+    s += `<path d="${path}" fill="none" stroke="${col(l.p)}" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  s += `<line id="cross" y1="${m.t}" y2="${H - m.b}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/><rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent" id="hit"/>`;
+  svg.innerHTML = s;
+  const hit = svg.querySelector('#hit'), cross = svg.querySelector('#cross');
+  hit.onpointermove = e => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(dates.length - 1, Math.round((e.clientX - r.left - m.l) / Math.max(1, (W - m.l - m.r) / Math.max(1, dates.length - 1)))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<b>${esc(day(dates[i]))}</b><br>` + lines.map(l => `${NAME[l.p]}: ${l.vals[i] == null ? 'no posts' : num(l.vals[i]) + ' views'}`).join('<br>');
+    tip.style.display = 'block';
+    tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
+    tip.style.top = (e.clientY + 12) + 'px';
+  };
+  hit.onpointerleave = () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); };
+}
+const ro = new ResizeObserver(draw); ro.observe(svg);
+}
+</script>
+</body></html>

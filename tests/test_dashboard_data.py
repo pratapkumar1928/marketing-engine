@@ -213,3 +213,10 @@ def test_youtube_health_stale_after_2_days():
     assert dd.youtube_health([{"ts": "2026-12-16T10:00:00+00:00"}], NOW)["status"] == "ok"
     h = dd.youtube_health([{"ts": "2026-12-12T10:00:00+00:00"}], NOW)
     assert h["status"] == "stale" and "2026-12-12" in h["note"]
+
+
+def test_render_page_embeds_data_safely():
+    page = dd.render_page({"hook": "</script><script>alert(1)</script>", "n": 1})
+    assert "__DATA__" not in page and "</script><script>alert" not in page
+    blob = page.split('<script type="application/json" id="data">')[1].split("</script>")[0]
+    assert json.loads(blob)["hook"] == "</script><script>alert(1)</script>"

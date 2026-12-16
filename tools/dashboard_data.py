@@ -216,6 +216,12 @@ def collect(root: Path, slug: str, *, http, now: datetime, installs: tuple[int, 
             "installs": inst}
 
 
+def render_page(data: dict) -> str:
+    """tools/dashboard.html with the data embedded; "</" escaped so no value can close the script tag."""
+    blob = json.dumps(data).replace("</", "<\\/")
+    return (Path(__file__).with_name("dashboard.html")).read_text(encoding="utf-8").replace("__DATA__", blob)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("app")
@@ -229,7 +235,10 @@ def main(argv=None) -> int:
     out = REPO_ROOT / "cache" / f"dashboard_{a.app}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    page = out.with_suffix(".html")
+    page.write_text(render_page(data), encoding="utf-8")
     print(out)
+    print(page)
     for w in data["warnings"]:
         print("WARNING:", w)
     return 0
