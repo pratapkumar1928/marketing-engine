@@ -31,6 +31,7 @@ log = logging.getLogger("engine")
 ROOT = Path(__file__).resolve().parent.parent
 STALE_PUBLISHING = timedelta(minutes=30)
 FINAL = {"published", "failed", "unknown"}
+RECENT_HOOKS = 15  # newest distinct hooks shown to the copywriter and checked for repeats
 
 
 @dataclass
@@ -111,7 +112,8 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
     on_planned(plan)
     recipe = ingredients.with_ending(recipe, ingredients.endings(app).get(plan.ingredients.get("ending", "")))
     content = _item(app, recipe["content"], plan.content_id)
-    copy = deps.write_copy(plan, recipe, app, content, deps.llm, recent(events, "caption_text", 200))
+    hooks = list(dict.fromkeys(reversed(recent(events, "hook", 200))))[:RECENT_HOOKS]
+    copy = deps.write_copy(plan, recipe, app, content, deps.llm, recent(events, "caption_text", 200), hooks)
     broll = None
     if any(b.get("bg") == "broll" for b in recipe["beats"]):
         broll = deps.broll(deps.rng.choice(keywords(app, "broll")), Path(root) / "cache" / "broll", rng=deps.rng)
