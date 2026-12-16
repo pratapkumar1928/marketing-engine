@@ -82,7 +82,10 @@ def match_format(caption: str, events: list[dict]) -> tuple[str, str]:
         if e.get("event") != "published" or not ct:
             continue
         cand = normalize(ct)[:120].strip()
-        r = 1.0 if text.startswith(cand) or cand.startswith(text) else SequenceMatcher(None, text, cand).ratio()
+        if not cand:
+            continue
+        prefix = min(len(text), len(cand)) >= 20 and (text.startswith(cand) or cand.startswith(text))
+        r = 1.0 if prefix else SequenceMatcher(None, text, cand).ratio()
         if r > best_r:
             best, best_r = e, r
     return (best.get("recipe", "unknown"), best.get("hook", "")) if best and best_r >= 0.8 else ("unmatched", "")
@@ -197,7 +200,7 @@ def collect(root: Path, slug: str, *, http, now: datetime, installs: tuple[int, 
             continue
         vids, h = fn(app, events, http=http, now=now)
         old = (prev.get("sources") or {}).get(p)
-        if h["status"] != "ok" and old:  # keep the last good numbers, dated
+        if h["status"] != "ok" and old and old.get("status") in ("ok", "stale"):  # keep the last good numbers, dated
             vids = [x for x in prev.get("videos", []) if x.get("platform") == p]
             h = {**h, "status": "stale", "as_of": old.get("as_of")}
         videos += vids

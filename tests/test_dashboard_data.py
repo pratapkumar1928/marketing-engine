@@ -220,3 +220,17 @@ def test_render_page_embeds_data_safely():
     assert "__DATA__" not in page and "</script><script>alert" not in page
     blob = page.split('<script type="application/json" id="data">')[1].split("</script>")[0]
     assert json.loads(blob)["hook"] == "</script><script>alert(1)</script>"
+
+
+def test_match_format_short_or_empty_never_misattributed():
+    ev = [PUB_YT, {**PUB_YT, "recipe": "emoji_only", "caption_text": "🔥🔥"}]
+    assert dd.match_format("You", ev) == ("unmatched", "")
+    assert dd.match_format("Lol", ev) == ("unmatched", "")
+    assert dd.match_format("You bypassed three warnings.", ev) == ("roast_card", "h1")
+
+
+def test_never_worked_source_stays_failed(monkeypatch, tmp_path):
+    prev = {"videos": [], "sources": {"instagram": {"status": "failed", "as_of": "2026-12-15"}}}
+    setup(monkeypatch, tmp_path, prev=prev)
+    out = dd.collect(tmp_path, "a", http=Http(ig_raises=True, tt_pages=[tt_page([])]), now=NOW, installs=None)
+    assert out["sources"]["instagram"]["status"] == "failed"
