@@ -17,6 +17,8 @@ from cryptography.fernet import Fernet
 from engine.config import REPO_ROOT, load_app, secret
 from engine.publishers.tiktok import TOKEN_URL, save_token, token_path
 
+SCOPES = "user.info.basic,video.upload,video.list"  # video.list: read our posts' view counts
+
 
 def main(slug: str, back: str | None) -> int:
     app = load_app(REPO_ROOT, slug)
@@ -35,7 +37,7 @@ def main(slug: str, back: str | None) -> int:
         state_file.write_text(state, encoding="utf-8")
         print("Open this link, signed in to the app's TikTok account, and allow access:\n")
         print("https://www.tiktok.com/v2/auth/authorize/?" + urlencode(
-            {"client_key": client_key, "scope": "user.info.basic,video.upload", "response_type": "code",
+            {"client_key": client_key, "scope": SCOPES, "response_type": "code",
              "redirect_uri": redirect, "state": state}))
         print(f'\nThen run: python tools/tiktok_auth.py {slug} "<the address you landed on>"')
         return 0
@@ -55,6 +57,8 @@ def main(slug: str, back: str | None) -> int:
                            "access_expires_at": (datetime.now(timezone.utc)
                                                  + timedelta(seconds=int(body.get("expires_in", 3600)))).isoformat()})
     state_file.unlink()
+    if "video.list" not in str(body.get("scope", "")):
+        print("Note: TikTok did not grant video.list, so view counts can't be read (posting still works).")
     print(f"Saved {path.relative_to(REPO_ROOT)}. Commit and push it (it's encrypted).")
     return 0
 
