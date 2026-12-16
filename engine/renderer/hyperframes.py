@@ -139,6 +139,18 @@ def block_app_clip(i, beat, t0, dur, ctx):
     return html_, js, ""
 
 
+def block_countdown(i, beat, t0, dur, ctx):
+    """3, 2, 1: each number punches in for a third of the beat. No copy, so nothing for the AI to get wrong."""
+    html_, js, step = _bg(i, beat, t0, dur, ctx), [], round(dur / 3, 3)
+    for k, n in enumerate("321"):
+        t = round(t0 + k * step, 3)
+        html_ += (f'      <div id="c{i}_{k}" class="clip" data-start="{t}" data-duration="{step}" data-track-index="3"><div>'
+                  f'<span id="t{i}_{k}" class="txt display count" style="left:{L}px;top:700px;width:{W}px;font-size:360px">'
+                  f'{n}</span></div></div>\n')
+        js.append(_enter(f"#t{i}_{k}", t, "punch"))
+    return html_, "\n      ".join(js), ""
+
+
 def block_end_card(i, beat, t0, dur, ctx):
     app, srcs = ctx["app"], ctx["srcs"]
     facts = pool(app, "fact")
@@ -160,7 +172,8 @@ def block_end_card(i, beat, t0, dur, ctx):
 
 
 BLOCKS = {"hook_text": block_hook_text, "text_beat": block_text_beat, "broll": block_broll, "fact": block_fact,
-          "app_overlay": block_app_overlay, "app_clip": block_app_clip, "end_card": block_end_card}
+          "app_overlay": block_app_overlay, "app_clip": block_app_clip, "end_card": block_end_card,
+          "countdown": block_countdown}
 
 
 def _font_faces(dirs: list[Path]) -> str:

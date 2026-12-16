@@ -99,6 +99,9 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   card. Any non-clip recipe with an `app_clip` beat gets a clip whose id ends `_<persona>` (roast `grandma-3` →
   `persona_grandma`/`call_grandma`), else a random one; a fixed-dur `app_clip` has no clip audio. Zero-view Shorts get no Analytics row, so `learn`
   only records them as zeros at 7 days.
+- **riddle_countdown** (weight 1, 2026-12-16, from the 2026-12-15 trend research "which one is procrastinating?" riddle):
+  hook, `line:riddle_question`, `countdown` block (3-2-1, fixed text, no copy), `line:riddle_reveal_its_you`, roast overlay,
+  end card. The line keys' names are the copywriter's only brief for those beats. Compare vs roast_card after ~3 measured.
 - **Per-element learning** (`engine/ingredients.py`, spec `docs/superpowers/specs/2026-12-15-per-element-learning-design.md`):
   after the format, `plan_slot` Thompson-samples each video's `persona` (roast recipes only; the roast line then comes
   from that persona), `hook_type` (`copy/hook_types.yaml`), `music` (synth styles) and `ending` (`copy/endings.yaml`,

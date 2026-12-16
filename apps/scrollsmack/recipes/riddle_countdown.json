@@ -1,0 +1,14 @@
+{
+  "id": "riddle_countdown",
+  "content": "roast",
+  "weight": 1,
+  "source": "seed",
+  "beats": [
+    {"block": "hook_text", "dur": 2.2, "bg": "broll", "text": "hook"},
+    {"block": "text_beat", "dur": 2.0, "bg": "broll", "text": "line:riddle_question", "transition": "punch"},
+    {"block": "countdown", "dur": 1.5, "bg": "dark"},
+    {"block": "text_beat", "dur": 1.4, "bg": "dark", "text": "line:riddle_reveal_its_you", "transition": "punch"},
+    {"block": "app_overlay", "dur": 3.2, "text": "content", "transition": "punch"},
+    {"block": "end_card", "dur": 1.6}
+  ]
+}
