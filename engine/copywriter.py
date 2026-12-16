@@ -123,7 +123,7 @@ def too_close(hook: str, texts: list[str], ratio: float = ORIGINALITY) -> bool:
     return any(difflib.SequenceMatcher(None, h, normalize(t)).ratio() >= ratio for t in texts)
 
 
-def validate_copy(c: Copy, app: dict, recent_captions: list[str]) -> list[str]:
+def validate_copy(c: Copy, app: dict, recent_captions: list[str], recent_hooks: list[str] = ()) -> list[str]:
     reasons = []
     if len(c.hook) > HOOK_MAX:
         reasons.append(f"hook longer than {HOOK_MAX} chars")
@@ -156,6 +156,8 @@ def validate_copy(c: Copy, app: dict, recent_captions: list[str]) -> list[str]:
     from engine.trends import load_hook_texts  # lazy: trends imports this module
     if too_close(c.hook, load_hook_texts(Path(app["dir"]).parents[1], app["slug"])):
         reasons.append("hook too close to a researched video's hook")
+    if too_close(c.hook, list(recent_hooks)):
+        reasons.append("hook too close to one of our recent hooks: pick a different moment and different words")
     for old in recent_captions:
         if difflib.SequenceMatcher(None, c.caption.lower(), str(old).lower()).ratio() >= DUP_RATIO:
             reasons.append("caption is a near duplicate of a recent post")
@@ -215,7 +217,8 @@ def _hook_type(plan: Plan, app: dict) -> str:
     return hook_types(app).get(plan.ingredients.get("hook_type", ""), "any style that fits")
 
 
-def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_captions: list[str]) -> Copy:
+def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_captions: list[str],
+               recent_hooks: list[str] = ()) -> Copy:
     keys = line_keys(recipe)
     facts = _facts(app)
     base = {
@@ -230,6 +233,7 @@ def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_c
         "lessons": "\n".join(f"- {x}" for x in read_lessons(app)) or "(none yet)",
         "trends": _trends_text(read_trends(app)),
         "hook_type": _hook_type(plan, app),
+        "recent_hooks": "\n".join(f"- {_fence(h)}" for h in recent_hooks) or "(none yet)",
     }
     template = (PROMPTS / "copywriter.md").read_text(encoding="utf-8")
     reasons: list[str] = []
@@ -240,7 +244,7 @@ def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_c
         try:
             c, reasons = _parse(llm(prompt, COPY_SCHEMA), keys)
             c.hashtags = fix_tags(c.hashtags, _hashtags(app), plan.slot.slot_id)
-            reasons += validate_copy(c, app, recent_captions)
+            reasons += validate_copy(c, app, recent_captions, recent_hooks)
             if not reasons:
                 reasons = [f"unsupported claim: {x}" for x in check_claims(c, facts, llm)]
         except Exception as e:  # noqa: BLE001 - malformed output or provider error = failed attempt

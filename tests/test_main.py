@@ -69,7 +69,7 @@ def fake_deps(root, calls, *, copy_fail=0, render_fail=False, publish=None):
             return Published(platform, f"{platform}-id", f"https://{platform}/x")
         return pub
 
-    def writer(plan, recipe, app, content, llm_, recent):
+    def writer(plan, recipe, app, content, llm_, recent, recent_hooks=()):
         if state["copy_fail"] > 0:
             state["copy_fail"] -= 1
             raise CopyRejected("unsupported claim: x")
@@ -403,3 +403,17 @@ def test_events_carry_ingredients(root):
     for e in evs:
         by_slot.setdefault(e["slot_id"], []).append(e["ingredients"])
     assert all(all(x == v[0] for x in v) for v in by_slot.values())
+
+
+def test_copywriter_gets_newest_distinct_hooks(root):
+    path = root / "state" / "demo" / "ledger.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        for i, h in enumerate(["a", "b", "a", "c"]):
+            f.write(json.dumps({"ts": f"2020-01-0{i + 1}T00:00:00+00:00", "app": "demo", "slot_id": f"2020-01-0{i + 1}#0",
+                                "platform": "instagram", "event": "failed", "hook": h}) + "\n")
+    deps, seen = fake_deps(root, Calls()), []
+    inner = deps.write_copy
+    deps.write_copy = lambda *a: seen.append(a[6]) or inner(*a)
+    run(root, NOW, deps=deps, dry_run=True)
+    assert seen[0][:3] == ["c", "a", "b"]

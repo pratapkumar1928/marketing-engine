@@ -262,3 +262,15 @@ def test_prompt_without_hook_type_says_any(app):
     llm = FakeLLM(GOOD, OK_CLAIMS)
     write_copy(PLAN, RECIPE, app, CONTENT, llm, [])
     assert "Write the hook this way: any style that fits" in llm.calls[0]
+
+
+def test_hook_close_to_our_recent_hook_rejected(app):
+    recent = ["tapping ignore limit at 2am"]
+    assert any("recent hooks" in r for r in validate_copy(mk(hook="tapping 'ignore limit' at 2am again"), app, [], recent))
+    assert not any("recent hooks" in r for r in validate_copy(mk(hook="it's 2am and you're still swiping"), app, [], recent))
+
+
+def test_recent_hooks_shown_fenced_in_prompt(app):
+    llm = FakeLLM(GOOD, OK_CLAIMS)
+    write_copy(PLAN, RECIPE, app, CONTENT, llm, [], ["you tapped ignore limit again"])
+    assert "<copy>you tapped ignore limit again</copy>" in llm.calls[0]
