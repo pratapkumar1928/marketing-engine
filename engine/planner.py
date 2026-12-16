@@ -60,16 +60,27 @@ def dead_recipes(stats: list[dict], now: datetime) -> dict[str, list[int]]:
     return out
 
 
+def _platform_weight(recipe: dict, platforms: list[str]) -> float:
+    """A recipe's weight for a slot that posts to one of its `platform_weights` platforms (0 = none apply)."""
+    return max([float(recipe.get("platform_weights", {}).get(p, 0)) for p in platforms] or [0.0])
+
+
+def posts_on(recipe: dict, platform: str) -> bool:
+    """A recipe with weight 0 still posts on a platform it has a platform weight for, and only there."""
+    return recipe["weight"] > 0 or recipe.get("platform_weights", {}).get(platform, 0) > 0
+
+
 def plan_slot(slot: Slot, app: dict, recipes: list[dict], events: list[dict], rng: random.Random,
               cooldown_days: int = 14, stats: list[dict] = ()) -> Plan:
     history = _planned(events, app["slug"])
-    dead = dead_recipes(list(stats), slot.at)
-    recipes = [r for r in recipes if r["id"] not in dead] or recipes
+    dead = dead_recipes(list(stats), slot.at)  # YouTube stats: a platform weight overrides them
+    recipes = [r for r in recipes if r["id"] not in dead or _platform_weight(r, slot.platforms)] or recipes
     choices = recipes
     if len(recipes) > 1 and history:
         choices = [r for r in recipes if r["id"] != history[-1].get("recipe")] or recipes
     factors = recipe_factors(list(stats))
-    recipe = rng.choices(choices, weights=[r["weight"] * factors.get(r["id"], 1.0) for r in choices])[0]
+    recipe = rng.choices(choices, weights=[_platform_weight(r, slot.platforms) or r["weight"] * factors.get(r["id"], 1.0)
+                                           for r in choices])[0]
 
     try:
         ingredients = choose(app, recipe, list(stats), slot.at, rng)

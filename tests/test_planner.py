@@ -183,3 +183,21 @@ def test_choose_crash_never_blocks_planning(tmp_path, monkeypatch):
     monkeypatch.setattr(planner, "choose", boom)
     p = plan_slot(SLOT, mk_roast_app(tmp_path), [RR], [], random.Random(0))
     assert p.ingredients == {} and p.content_id
+
+
+IG_ONLY = {"id": "ig", "content": "fact", "weight": 0, "platform_weights": {"instagram": 50}, "beats": []}
+
+
+def test_platform_weight_only_applies_to_slots_posting_there(tmp_path):
+    app = mk_app(tmp_path)
+    yt = Slot(app="a", slot_id="2026-12-10#3", at=AT, platforms=["youtube"])
+    assert {plan_slot(yt, app, [R1, IG_ONLY], [], random.Random(s)).recipe_id for s in range(30)} == {"r1"}
+    assert "ig" in {plan_slot(SLOT, app, [R1, IG_ONLY], [], random.Random(s)).recipe_id for s in range(30)}
+
+
+def test_platform_weight_ignores_youtube_auto_pause(tmp_path):
+    app = mk_app(tmp_path)
+    ts = (AT - timedelta(days=2)).isoformat()
+    stats = ([{"ts": ts, "recipe": "ig", "post_id": f"i{n}", "views": 1, "avp": 10} for n in range(3)]
+             + [{"ts": ts, "recipe": "r1", "post_id": f"r{n}", "views": 100, "avp": 50} for n in range(3)])
+    assert "ig" in {plan_slot(SLOT, app, [R1, IG_ONLY], [], random.Random(s), stats=stats).recipe_id for s in range(30)}
