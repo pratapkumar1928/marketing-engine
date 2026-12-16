@@ -8,6 +8,7 @@ import requests
 
 from engine.config import list_apps, load_app, secret
 from engine.ig_insights import weekly_reels
+from engine.tt_stats import weekly_videos
 from engine.ingredients import NAMES, WINDOW_DAYS, stand_in, value_of
 from engine.installs import weekly_installs
 from engine.ledger import read
@@ -115,6 +116,19 @@ def _instagram(ig: dict | None) -> list[str]:
     return out
 
 
+def _tiktok(tt: dict | None) -> list[str]:
+    """Our public TikTok videos posted in the last 7 days, numbers so far (read live on Sundays; report only)."""
+    if tt is None:
+        return ["  tiktok: unavailable"]
+    if not tt.get("videos"):
+        return ["  tiktok: no videos this week"]
+    out = [f"  tiktok: {tt['videos']} videos this week, avg {tt['views']:.0f} views; "
+           f"{tt['likes']} likes, {tt['comments']} comments, {tt['shares']} shares"]
+    if tt.get("best"):
+        out.append(f"  best tiktok: {tt['best'][0]} ({tt['best'][1]} views)")
+    return out
+
+
 def build_report(per_app: dict[str, dict], day: date) -> str:
     """per_app: {slug: {"events": [...], "paused": {platform, ...}}}
 
@@ -153,6 +167,8 @@ def build_report(per_app: dict[str, dict], day: date) -> str:
             section.append(f"  installs: {inst[0]} this week (prev {inst[1]})" if inst else "  installs: unavailable")
         if day.weekday() == 6 and "instagram" in data:
             section += _instagram(data["instagram"])
+        if day.weekday() == 6 and "tiktok" in data:
+            section += _tiktok(data["tiktok"])
         if day.weekday() == 6 and week:  # Sunday: what the engine learned this week
             recent = [s for s in stats if day - timedelta(days=WINDOW_DAYS) <= _local_day(s) <= day]
             section += _weekly(week, data.get("lessons", []), recent, _post_times(data.get("events", [])))
@@ -209,6 +225,8 @@ def main(root, day_iso: str | None) -> int:
                          "lessons": read(learn.lessons_path(root, slug))}
         if day.weekday() == 6 and (app.get("platforms") or {}).get("instagram", {}).get("enabled"):
             per_app[slug]["instagram"] = weekly_reels(app, events, day)
+        if day.weekday() == 6 and (app.get("platforms") or {}).get("tiktok", {}).get("enabled"):
+            per_app[slug]["tiktok"] = weekly_videos(app, day)
         if day.weekday() == 6 and app.get("play_reports"):
             per_app[slug]["installs"] = weekly_installs(app, day)
     text = build_report(per_app, day)
