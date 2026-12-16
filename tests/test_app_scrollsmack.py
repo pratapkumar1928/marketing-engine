@@ -11,7 +11,8 @@ ROOT = Path(__file__).parent.parent
 def test_scrollsmack_app_loads_and_recipes_valid():
     app = load_app(ROOT, "scrollsmack")
     ids = {r["id"] for r in load_recipes(ROOT, app)}
-    assert ids == {"fact_card", "problem_app", "roast_card", "clip_remix", "roast_cutaway"}
+    assert ids == {"fact_card", "problem_app", "roast_card", "clip_remix", "roast_cutaway",
+                   "riddle_countdown"}
     assert len(pool(app, "roast")) == 40 and len(pool(app, "fact")) >= 10
 
 

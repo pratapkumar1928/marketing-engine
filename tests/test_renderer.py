@@ -57,7 +57,8 @@ def test_clip_audio_track_and_floor_fade():
 
 
 def test_text_blocks_inside_safe_box():
-    for name, content in [("roast_card", ROAST), ("fact_card", FACT), ("problem_app", FACT), ("clip_remix", CLIP)]:
+    for name, content in [("roast_card", ROAST), ("fact_card", FACT), ("problem_app", FACT), ("clip_remix", CLIP),
+                          ("riddle_countdown", ROAST)]:
         h = build_html(recipe(name), COPY, content, APP, SRCS)
         boxes = re.findall(r'class="txt[^"]*" style="left:(\d+)px;top:(\d+)px;width:(\d+)px', h)
         assert boxes, name
@@ -125,6 +126,15 @@ def test_real_render_each_seed(tmp_path):
                                 "stream=codec_name,pix_fmt,width,height", "-of", "csv=p=0", str(out)],
                                capture_output=True, text=True).stdout.strip()
         assert probe == "h264,1080,1920,yuv420p", (name, probe)
+
+
+def test_riddle_countdown_shows_3_2_1_then_ai_lines():
+    c = Copy(hook="h", texts={"hook": "h", "riddle_question": "which one is lying?", "riddle_reveal_its_you": "you."},
+             caption="c", hashtags=[])
+    h = build_html(recipe("riddle_countdown"), c, ROAST, APP, SRCS)
+    nums = re.findall(r'class="txt display count"[^>]*>(\d)<', h)
+    assert nums == ["3", "2", "1"] and "which one is lying?" in h and ">you.<" in h
+    assert 'data-start="4.7" data-duration="0.5"' in h  # third number: 2.2 + 2.0 + 2 * 0.5
 
 
 def test_cutaway_clip_is_silent_and_keeps_music_up():

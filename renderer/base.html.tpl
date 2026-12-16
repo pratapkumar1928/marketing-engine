@@ -21,6 +21,7 @@
       .hook { color: var(--text); text-shadow: 0 4px 24px rgba(0,0,0,.6); }
       .hook .w { display: inline-block; }
       .beat { color: var(--text); text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+      .count { color: var(--accent2); text-shadow: 0 6px 32px rgba(0,0,0,.7); }
       .fact { color: var(--accent2); text-shadow: 0 4px 24px rgba(0,0,0,.6); }
       .cap { background: rgba(0,0,0,.72); padding: 18px 26px; border-radius: 14px; font-weight: 700; font-size: 48px; line-height: 1.25; color: #fff; }
       .end-icon { position: absolute; left: 400px; top: 360px; width: 280px; height: 280px; }

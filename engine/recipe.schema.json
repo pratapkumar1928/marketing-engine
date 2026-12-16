@@ -17,7 +17,7 @@
         "required": ["block", "dur"],
         "additionalProperties": false,
         "properties": {
-          "block": {"enum": ["hook_text", "text_beat", "broll", "app_clip", "app_overlay", "fact", "end_card"]},
+          "block": {"enum": ["hook_text", "text_beat", "broll", "app_clip", "app_overlay", "fact", "end_card", "countdown"]},
           "dur": {"oneOf": [{"type": "number", "minimum": 0.4, "maximum": 30}, {"const": "clip"}]},
           "bg": {"enum": ["broll", "clip", "dark"]},
           "text": {"type": "string", "pattern": "^(hook|content|line:[a-z_]+)$"},
