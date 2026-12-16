@@ -19,10 +19,10 @@ FIELDS = "id,create_time,view_count,like_count,comment_count,share_count,share_u
 MAX_PAGES = 5  # 100 videos: far more than a week of posts
 
 
-def _videos(tok: str, since: datetime, http) -> list[dict]:
+def _videos(tok: str, since: datetime, http, fields: str = FIELDS) -> list[dict]:
     out, cursor = [], None
     for _ in range(MAX_PAGES):
-        r = http.post(URL, params={"fields": FIELDS}, timeout=30,
+        r = http.post(URL, params={"fields": fields}, timeout=30,
                       headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
                       json={"max_count": 20, **({"cursor": cursor} if cursor else {})})
         body = r.json()

@@ -145,4 +145,7 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
 ## Run
 - Tests: `.venv/Scripts/python -m pytest` (fast), `-m slow` (real HyperFrames renders, ~4 min; set
   `HYPERFRAMES_BROWSER_PATH` to system Chrome on Windows).
+- Dashboard data (private page, never committed): `python tools/dashboard_data.py <app> [--installs N --installs-date D]`
+  → `cache/dashboard_<app>.json` (YouTube stats + live Instagram/TikTok, read-only, TikTok token never refreshed).
+  Claude publishes it as a private claude.ai page; "refresh the dashboard" = rerun + republish.
 - Local dry run: `DRY_RUN=1 python -m engine.main run --now <ISO>`. Delete `state/` afterwards: it's real ledger data.

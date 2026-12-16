@@ -56,3 +56,160 @@ def test_ingredients():
     rows = dd.ingredients(stats)
     assert {"kind": "music", "option": "lofi", "videos": 2, "avg_views": 20.0} in rows
     assert {"kind": "persona", "option": "mom", "videos": 1, "avg_views": 10.0} in rows
+
+
+# ---- Task 2: live sources, login health, stale fallback ----
+import json  # noqa: E402
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+NOW = datetime(2026, 12, 16, 20, 0, tzinfo=timezone.utc)
+APP = {"slug": "a", "dir": "apps/a", "meta": {"token_secret": "T"}, "tiktok": {"token_key_secret": "K"},
+       "platforms": {"instagram": {"enabled": True}, "tiktok": {"enabled": True}, "youtube": {"enabled": True}}}
+IG_PUB = [{"ts": "2026-12-15T17:00:00+00:00", "event": "published", "platform": "instagram", "post_id": p,
+           "recipe": "clip_remix", "hook": "h", "url": f"https://ig/{p}"} for p in ("r1", "r2")]
+
+
+class Resp:
+    def __init__(self, payload, status=200):
+        self.payload, self.status_code = payload, status
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+    def json(self):
+        return self.payload
+
+
+class Http:
+    """IG: request(); TikTok: post(). debug_expires = unix ts, or None to fail debug_token."""
+    def __init__(self, reels=None, debug_expires=None, tt_pages=(), ig_raises=False):
+        self.reels, self.debug_expires, self.tt_pages, self.ig_raises = reels or {}, debug_expires, list(tt_pages), ig_raises
+        self.calls = []
+
+    def request(self, method, url, headers=None, timeout=None, params=None, **kw):
+        self.calls.append(url)
+        if self.ig_raises:
+            raise ConnectionError("SECRET123 in message")
+        if url.endswith("/debug_token"):
+            if self.debug_expires is None:
+                return Resp({}, 400)
+            return Resp({"data": {"data_access_expires_at": self.debug_expires}})
+        mid = url.split("/")[-2]
+        if mid not in self.reels:
+            return Resp({}, 400)
+        return Resp({"data": [{"name": k, "values": [{"value": v}]} for k, v in self.reels[mid].items()]})
+
+    def post(self, url, params=None, headers=None, json=None, timeout=None):
+        self.calls.append(url)
+        return Resp(self.tt_pages.pop(0))
+
+
+def setup(monkeypatch, tmp_path, *, tt_expires=NOW + timedelta(hours=5), prev=None, stats=(), events=IG_PUB):
+    monkeypatch.setattr(dd, "secret", lambda n: {"T": "SECRET123", "K": "key"}[n])
+    monkeypatch.setattr(dd, "load_app", lambda root, slug: APP)
+    monkeypatch.setattr(dd, "load_token", lambda p, k: {"access_token": "SECRET123", "refresh_token": "r",
+                                                         "access_expires_at": tt_expires.isoformat()})
+    st = tmp_path / "state" / "a"
+    st.mkdir(parents=True)
+    (st / "ledger.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events), encoding="utf-8")
+    (st / "stats.jsonl").write_text("".join(json.dumps(s) + "\n" for s in stats), encoding="utf-8")
+    if prev is not None:
+        (tmp_path / "cache").mkdir()
+        (tmp_path / "cache" / "dashboard_a.json").write_text(json.dumps(prev), encoding="utf-8")
+
+
+def reel(views):
+    return {"views": views, "likes": 1, "comments": 0, "shares": 0, "saved": 0, "ig_reels_avg_watch_time": 3000}
+
+
+def tt_page(videos):
+    return {"data": {"videos": videos, "has_more": False}, "error": {"code": "ok"}}
+
+
+def tt_vid(views, desc=""):
+    return {"id": "1", "create_time": int(NOW.timestamp()) - 3600, "view_count": views, "like_count": 0,
+            "comment_count": 1, "share_count": 0, "share_url": "https://tt/1", "video_description": desc}
+
+
+def test_tiktok_expired_token_never_refreshed_and_stale(monkeypatch, tmp_path):
+    old = {"platform": "tiktok", "format": "unmatched", "hook": "", "posted": "2026-12-10", "views": 7, "likes": 0,
+           "comments": 0, "shares": 0, "watch": None, "url": "https://tt/old"}
+    prev = {"videos": [old], "sources": {"tiktok": {"status": "ok", "as_of": "2026-12-10"}}}
+    setup(monkeypatch, tmp_path, tt_expires=NOW + timedelta(minutes=5), prev=prev)
+    http = Http(reels={"r1": reel(5), "r2": reel(6)}, debug_expires=int((NOW + timedelta(days=90)).timestamp()))
+    out = dd.collect(tmp_path, "a", http=http, now=NOW, installs=None)
+    assert not any("tiktok" in u for u in http.calls)
+    assert out["sources"]["tiktok"]["status"] == "stale" and out["sources"]["tiktok"]["as_of"] == "2026-12-10"
+    assert old in out["videos"] and any("TikTok" in w for w in out["warnings"])
+
+
+def test_first_run_failing_source_is_failed(monkeypatch, tmp_path):
+    setup(monkeypatch, tmp_path)
+    http = Http(ig_raises=True, tt_pages=[tt_page([tt_vid(9)])])
+    out = dd.collect(tmp_path, "a", http=http, now=NOW, installs=None)
+    assert out["sources"]["instagram"]["status"] == "failed"
+    assert not [x for x in out["videos"] if x["platform"] == "instagram"]
+    assert out["sources"]["tiktok"]["status"] == "ok"
+
+
+def test_deleted_reel_skipped(monkeypatch, tmp_path):
+    setup(monkeypatch, tmp_path)
+    http = Http(reels={"r1": reel(50)}, tt_pages=[tt_page([])])
+    out = dd.collect(tmp_path, "a", http=http, now=NOW, installs=None)
+    ig = [x for x in out["videos"] if x["platform"] == "instagram"]
+    assert len(ig) == 1 and ig[0]["views"] == 50 and ig[0]["watch"] == 3.0 and ig[0]["format"] == "clip_remix"
+    assert out["sources"]["instagram"]["status"] == "ok"
+
+
+def test_all_reels_failing_is_failed(monkeypatch, tmp_path):
+    setup(monkeypatch, tmp_path)
+    out = dd.collect(tmp_path, "a", http=Http(tt_pages=[tt_page([])]), now=NOW, installs=None)
+    assert out["sources"]["instagram"]["status"] == "failed"
+
+
+def test_expiry_warning_within_14_days(monkeypatch, tmp_path):
+    setup(monkeypatch, tmp_path)
+    soon = Http(reels={"r1": reel(1)}, debug_expires=int((NOW + timedelta(days=10)).timestamp()),
+                tt_pages=[tt_page([])])
+    out = dd.collect(tmp_path, "a", http=soon, now=NOW, installs=None)
+    assert any("Instagram login expires 2026-12-26" in w for w in out["warnings"])
+    later = Http(reels={"r1": reel(1)}, debug_expires=int((NOW + timedelta(days=30)).timestamp()),
+                 tt_pages=[tt_page([])])
+    assert not [w for w in dd.collect(tmp_path, "a", http=later, now=NOW, installs=None)["warnings"]
+                if "login expires" in w]
+    broken = Http(reels={"r1": reel(1)}, debug_expires=None, tt_pages=[tt_page([])])
+    out = dd.collect(tmp_path, "a", http=broken, now=NOW, installs=None)
+    assert out["sources"]["instagram"]["expires"] is None and out["sources"]["instagram"]["status"] == "ok"
+
+
+def test_tiktok_matched_by_caption(monkeypatch, tmp_path):
+    ev = IG_PUB + [{"ts": "2026-12-15T17:00:00+00:00", "event": "published", "platform": "tiktok",
+                    "recipe": "riddle_countdown", "hook": "hq", "caption_text": "Which one is procrastinating?"}]
+    setup(monkeypatch, tmp_path, events=ev)
+    http = Http(reels={}, tt_pages=[tt_page([tt_vid(30, "Which one is procrastinating? #screentime"),
+                                             tt_vid(4)])])
+    tt = [x for x in dd.collect(tmp_path, "a", http=http, now=NOW, installs=None)["videos"]
+          if x["platform"] == "tiktok"]
+    assert sorted(x["format"] for x in tt) == ["riddle_countdown", "unmatched"]
+
+
+def test_output_has_no_token(monkeypatch, tmp_path):
+    setup(monkeypatch, tmp_path)
+    for http in (Http(reels={"r1": reel(1)}, tt_pages=[tt_page([tt_vid(3)])]), Http(ig_raises=True, tt_pages=[{}])):
+        out = dd.collect(tmp_path, "a", http=http, now=NOW, installs=None)
+        assert "SECRET123" not in json.dumps(out)
+
+
+def test_installs_carry_over(monkeypatch, tmp_path):
+    setup(monkeypatch, tmp_path, prev={"installs": {"total": 30, "as_of": "2026-12-14"}})
+    out = dd.collect(tmp_path, "a", http=Http(tt_pages=[tt_page([])]), now=NOW, installs=None)
+    assert out["installs"] == {"total": 30, "as_of": "2026-12-14"}
+    out = dd.collect(tmp_path, "a", http=Http(tt_pages=[tt_page([])]), now=NOW, installs=(31, "2026-12-16"))
+    assert out["installs"] == {"total": 31, "as_of": "2026-12-16"}
+
+
+def test_youtube_health_stale_after_2_days():
+    assert dd.youtube_health([{"ts": "2026-12-16T10:00:00+00:00"}], NOW)["status"] == "ok"
+    h = dd.youtube_health([{"ts": "2026-12-12T10:00:00+00:00"}], NOW)
+    assert h["status"] == "stale" and "2026-12-12" in h["note"]
