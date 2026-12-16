@@ -93,7 +93,7 @@ const NAME = {youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok'};
 const FMT = {unmatched: 'No caption / not from the engine'};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const num = n => n == null ? '–' : Math.round(n).toLocaleString();
-const day = s => new Date(s + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+const day = s => !s ? '–' : new Date(s + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
 const col = p => `var(--${p})`;
 const src = D.sources || {};
 const safeUrl = u => /^https?:\/\//.test(u || '') ? u : '';
@@ -103,7 +103,7 @@ const $ = id => document.getElementById(id);
 const ranked = (D.formats || []).filter(f => f.videos >= 3 && f.format !== 'unmatched').sort((a, b) => b.avg_views - a.avg_views);
 const top = ranked[0];
 $('finding').textContent = top ? `${top.format.replace(/_/g, ' ')} on ${NAME[top.platform]} leads, at ${num(top.avg_views)} views a video` : 'Marketing dashboard';
-$('asof').textContent = `ScrollSmack · data as of ${new Date(D.generated_at).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}`;
+$('asof').textContent = `${D.app_name || D.app} · data as of ${new Date(D.generated_at).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}`;
 
 const MARK = {ok: '✓', stale: '!', failed: '✕'};
 $('health').innerHTML = '<span><b>Logins</b></span>' + P.filter(p => src[p]).map(p => {
@@ -149,7 +149,7 @@ $('kinds').innerHTML = ing.length ? Object.keys(kinds).map(k => {
   return rows.length ? `<div class="fmt"><h3>${kinds[k]}</h3>${rows.map(r => `<div class="row"><span>${esc(r.option)}</span>
   <span class="track"><i class="bar" style="display:block;width:${(r.avg_views / maxI * 100).toFixed(1)}%;background:var(--teal)"></i></span>
   <span class="v">${num(r.avg_views)} <span class="sub">n=${r.videos}</span></span></div>`).join('')}</div>` : '';
-}).join('') : '<p class="note">No measured videos with these picks yet: YouTube measures a video 3 days after posting, so the first ones appear around Dec 18.</p>';
+}).join('') : '<p class="note">No measured videos with these picks yet: YouTube measures a video 3 days after posting, so new picks show up 3 days after they are posted.</p>';
 
 // line chart
 const svg = $('line'), tip = $('tip');
