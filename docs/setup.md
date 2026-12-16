@@ -39,7 +39,7 @@ auto-pauses (set `platforms.tiktok.resume_after` in `app.yaml` to restart it).
 1. developers.tiktok.com → log in → **Manage apps → Connect an app**. Website `https://scrollsmack.app`, privacy
    policy `https://scrollsmack.app/privacy/`, platform **Web**.
 2. Add **Login Kit** with redirect URI `https://scrollsmack.app/`, and **Content Posting API** with Direct Post
-   **off** (we only use Upload). Scopes: `user.info.basic`, `video.upload`.
+   **off** (we only use Upload). Scopes: `user.info.basic`, `video.upload`, `video.list` (reads our posts' view counts).
 3. **Sandbox** tab → create a sandbox → add the ScrollSmack TikTok account as a target user. Use the sandbox's
    client key/secret. If TikTok refuses uploads in the sandbox (the live test shows an error code in the
    ledger), submit the app for review instead: "posts our own app's marketing videos to our account as inbox
