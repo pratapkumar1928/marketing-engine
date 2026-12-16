@@ -160,6 +160,8 @@ def test_deleted_reel_skipped(monkeypatch, tmp_path):
     ig = [x for x in out["videos"] if x["platform"] == "instagram"]
     assert len(ig) == 1 and ig[0]["views"] == 50 and ig[0]["watch"] == 3.0 and ig[0]["format"] == "clip_remix"
     assert out["sources"]["instagram"]["status"] == "ok"
+    assert out["sources"]["instagram"]["note"] == "1 of 2 Reels unreadable (deleted, or refused for now)"
+    assert any("1 of 2 Reels unreadable" in w for w in out["warnings"])
 
 
 def test_all_reels_failing_is_failed(monkeypatch, tmp_path):
@@ -218,6 +220,7 @@ def test_youtube_health_stale_after_2_days():
 def test_render_page_embeds_data_safely():
     page = dd.render_page({"hook": "</script><script>alert(1)</script>", "n": 1})
     assert "__DATA__" not in page and "</script><script>alert" not in page
+    assert "<!--<script" not in dd.render_page({"x": "<!--<script>"})
     blob = page.split('<script type="application/json" id="data">')[1].split("</script>")[0]
     assert json.loads(blob)["hook"] == "</script><script>alert(1)</script>"
 
@@ -234,3 +237,43 @@ def test_never_worked_source_stays_failed(monkeypatch, tmp_path):
     setup(monkeypatch, tmp_path, prev=prev)
     out = dd.collect(tmp_path, "a", http=Http(ig_raises=True, tt_pages=[tt_page([])]), now=NOW, installs=None)
     assert out["sources"]["instagram"]["status"] == "failed"
+
+
+def test_stale_keeps_previous_expiry_warning(monkeypatch, tmp_path):
+    prev = {"videos": [], "sources": {"instagram": {"status": "ok", "as_of": "2026-12-15", "expires": "2026-12-20"}}}
+    setup(monkeypatch, tmp_path, prev=prev)
+    out = dd.collect(tmp_path, "a", http=Http(ig_raises=True, tt_pages=[tt_page([])]), now=NOW, installs=None)
+    assert out["sources"]["instagram"]["expires"] == "2026-12-20"
+    assert any("Instagram login expires 2026-12-20" in w for w in out["warnings"])
+
+
+def test_past_expiry_says_expired(monkeypatch, tmp_path):
+    setup(monkeypatch, tmp_path)
+    http = Http(reels={"r1": reel(1), "r2": reel(1)}, debug_expires=int((NOW - timedelta(days=2)).timestamp()),
+                tt_pages=[tt_page([])])
+    w = dd.collect(tmp_path, "a", http=http, now=NOW, installs=None)["warnings"]
+    assert any("Instagram login expired 2026-12-14: re-mint now" in x for x in w)
+    assert not any("login expires" in x for x in w)
+
+
+def test_corrupt_previous_file_is_ignored(monkeypatch, tmp_path):
+    setup(monkeypatch, tmp_path, prev={})
+    (tmp_path / "cache" / "dashboard_a.json").write_text('{"half', encoding="utf-8")
+    out = dd.collect(tmp_path, "a", http=Http(reels={"r1": reel(1)}, tt_pages=[tt_page([])]), now=NOW, installs=None)
+    assert out["installs"] is None
+
+
+def test_malformed_items_skipped_not_crash(monkeypatch, tmp_path):
+    stats = [{"post_id": "zz", "at": 3, "views": 5}]  # no ts, no ledger event
+    setup(monkeypatch, tmp_path, stats=stats)
+    http = Http(reels={"r1": reel(1)}, tt_pages=[tt_page([{"id": "bad"}, tt_vid(7)])])
+    out = dd.collect(tmp_path, "a", http=http, now=NOW, installs=None)
+    assert [x["views"] for x in out["videos"] if x["platform"] == "tiktok"] == [7]
+    yt = [x for x in out["videos"] if x["platform"] == "youtube"]
+    assert yt[0]["posted"] is None and all(d["date"] for d in out["daily"])
+
+
+def test_write_is_atomic(tmp_path):
+    f = tmp_path / "x.json"
+    dd.write_atomic(f, "new")
+    assert f.read_text(encoding="utf-8") == "new" and list(tmp_path.iterdir()) == [f]

@@ -3,7 +3,7 @@ Usage: python tools/dashboard_data.py <app> [--installs N --installs-date YYYY-M
 Spec: docs/superpowers/specs/2026-12-16-dashboard-design.md. Only named number/text fields are copied; never a token."""
 import argparse
 import json
-import logging
+import os
 import sys
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -21,8 +21,6 @@ from engine.ledger import read  # noqa: E402
 from engine.publishers.meta_http import GRAPH, call  # noqa: E402
 from engine.publishers.tiktok import load_token, token_path  # noqa: E402
 from engine.tt_stats import FIELDS, _videos  # noqa: E402
-
-log = logging.getLogger("dashboard")
 
 TZ = ZoneInfo("America/New_York")
 KINDS = ("persona", "hook_type", "music", "ending")
@@ -65,7 +63,7 @@ def youtube_videos(stats: list[dict], events: list[dict]) -> list[dict]:
         e = pub.get(pid, {})
         out.append({"platform": "youtube", "format": s.get("recipe") or e.get("recipe", "unknown"),
                     "hook": s.get("hook") or e.get("hook", ""),
-                    "posted": _day(e.get("ts") or s.get("ts")), "views": int(s.get("views") or 0),
+                    "posted": _day(e.get("ts") or s.get("ts")) if (e.get("ts") or s.get("ts")) else None, "views": int(s.get("views") or 0),
                     "likes": int(s.get("likes") or 0), "comments": None, "shares": int(s.get("shares") or 0),
                     "watch": s.get("avp"), "url": e.get("url") or f"https://youtube.com/shorts/{pid}"})
     return out
@@ -95,7 +93,8 @@ def summarize(videos: list[dict]) -> dict:
     by_p, daily, fmts = defaultdict(list), defaultdict(int), defaultdict(list)
     for x in videos:
         by_p[x["platform"]].append(x)
-        daily[(x["posted"], x["platform"])] += x["views"]
+        if x["posted"]:
+            daily[(x["posted"], x["platform"])] += x["views"]
         fmts[(x["format"], x["platform"])].append(x["views"])
     platforms = {p: {"videos": len(vs), "avg_views": _avg([x["views"] for x in vs]),
                      "likes": _sum([x["likes"] for x in vs]), "comments": _sum([x["comments"] for x in vs]),
@@ -140,7 +139,7 @@ def instagram_videos(app: dict, events: list[dict], *, http, now: datetime) -> t
             try:
                 body = call(http, "GET", f"{GRAPH}/{e['post_id']}/insights", token=tok, creates_post=False,
                             step="ig insights", params={"metric": IG_METRICS})
-            except Exception:  # noqa: BLE001 - a deleted Reel is skipped
+            except Exception:  # noqa: BLE001 - a deleted (or briefly refused) Reel is skipped, and counted
                 continue
             m = {x["name"]: x["values"][0]["value"] for x in body.get("data", []) if x.get("values")}
             watch = m.get("ig_reels_avg_watch_time")
@@ -150,9 +149,11 @@ def instagram_videos(app: dict, events: list[dict], *, http, now: datetime) -> t
                         "watch": round(watch / 1000, 1) if watch is not None else None, "url": e.get("url", "")})
         if pubs and not out:
             raise RuntimeError("no Reel insights readable")
+        skipped = len(pubs) - len(out)
     except Exception as e:  # noqa: BLE001 - messages may hold tokens: type only
         return [], _health("failed", today, f"Instagram read failed: {type(e).__name__}")
-    return out, _health("ok", today, expires=expires)
+    note = f"{skipped} of {len(pubs)} Reels unreadable (deleted, or refused for now)" if skipped else ""
+    return out, _health("ok", today, note, expires)
 
 
 def tiktok_videos(app: dict, events: list[dict], *, http, now: datetime) -> tuple[list[dict], dict]:
@@ -167,6 +168,8 @@ def tiktok_videos(app: dict, events: list[dict], *, http, now: datetime) -> tupl
         return [], _health("failed", today, f"TikTok read failed: {type(e).__name__}")
     out = []
     for v in vids:
+        if not str(v.get("create_time", "")).isdigit():  # malformed item: skip it, keep the rest
+            continue
         fmt, hook = match_format(v.get("video_description", ""), events)
         out.append({"platform": "tiktok", "format": fmt, "hook": hook, "posted": _day(int(v["create_time"])),
                     "views": int(v.get("view_count") or 0), "likes": int(v.get("like_count") or 0),
@@ -191,7 +194,10 @@ def collect(root: Path, slug: str, *, http, now: datetime, installs: tuple[int, 
     events = [e for e in read(root / "state" / slug / "ledger.jsonl") if isinstance(e, dict)]
     stats = read_stats(root, slug)
     prev_path = root / "cache" / f"dashboard_{slug}.json"
-    prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else {}
+    try:
+        prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else {}
+    except ValueError:  # half-written or corrupt: start fresh rather than fail every run
+        prev = {}
     on = {p for p, c in (app.get("platforms") or {}).items() if c.get("enabled")}
 
     videos, sources = youtube_videos(stats, events), {"youtube": youtube_health(stats, now)}
@@ -202,27 +208,39 @@ def collect(root: Path, slug: str, *, http, now: datetime, installs: tuple[int, 
         old = (prev.get("sources") or {}).get(p)
         if h["status"] != "ok" and old and old.get("status") in ("ok", "stale"):  # keep the last good numbers, dated
             vids = [x for x in prev.get("videos", []) if x.get("platform") == p]
-            h = {**h, "status": "stale", "as_of": old.get("as_of")}
+            h = {**h, "status": "stale", "as_of": old.get("as_of"), "expires": h.get("expires") or old.get("expires")}
         videos += vids
         sources[p] = h
 
     warnings = []
+    today = now.astimezone(TZ).date().isoformat()
     soon = (now + timedelta(days=WARN_DAYS)).astimezone(TZ).date().isoformat()
     for p, h in sources.items():
         if h["status"] != "ok":
             warnings.append(f"{NAMES[p]}: {h['note'] or h['status']} (numbers as of {h['as_of']})")
-        if h.get("expires") and h["expires"] <= soon:
+        elif h.get("note"):
+            warnings.append(f"{NAMES[p]}: {h['note']}")
+        if h.get("expires") and h["expires"] < today:
+            warnings.append(f"{NAMES[p]} login expired {h['expires']}: re-mint now")
+        elif h.get("expires") and h["expires"] <= soon:
             warnings.append(f"{NAMES[p]} login expires {h['expires']}: re-mint before then")
     inst = {"total": installs[0], "as_of": installs[1]} if installs else prev.get("installs")
-    return {"generated_at": now.isoformat(timespec="minutes"), "app": slug, "sources": sources,
+    return {"generated_at": now.isoformat(timespec="minutes"), "app": slug, "app_name": app.get("name", slug),
+            "sources": sources,
             "warnings": warnings, "videos": videos, **summarize(videos), "ingredients": ingredients(stats),
             "installs": inst}
 
 
 def render_page(data: dict) -> str:
-    """tools/dashboard.html with the data embedded; "</" escaped so no value can close the script tag."""
-    blob = json.dumps(data).replace("</", "<\\/")
+    """tools/dashboard.html with the data embedded; every "<" escaped so no value can end or nest the script tag."""
+    blob = json.dumps(data).replace("<", "\\u003c")
     return (Path(__file__).with_name("dashboard.html")).read_text(encoding="utf-8").replace("__DATA__", blob)
+
+
+def write_atomic(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def main(argv=None) -> int:
@@ -237,9 +255,9 @@ def main(argv=None) -> int:
                    installs=(a.installs, a.installs_date) if a.installs is not None else None)
     out = REPO_ROOT / "cache" / f"dashboard_{a.app}.json"
     out.parent.mkdir(exist_ok=True)
-    out.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    write_atomic(out, json.dumps(data, indent=1))
     page = out.with_suffix(".html")
-    page.write_text(render_page(data), encoding="utf-8")
+    write_atomic(page, render_page(data))
     print(out)
     print(page)
     for w in data["warnings"]:
