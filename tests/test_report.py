@@ -199,3 +199,12 @@ def test_sunday_report_instagram_lines():
     assert "  instagram: no reels this week" in build_report(
         {"a": {**base, "instagram": {**ig, "reels": 0, "best": None}}}, date(2026, 12, 6))
     assert "reels this week" not in build_report({"a": {**base, "instagram": ig}}, DAY)
+
+
+def test_sunday_report_tiktok_lines():
+    base = {"events": [], "paused": set(), "stats": [], "lessons": []}
+    tt = {"videos": 3, "views": 40.0, "likes": 4, "comments": 1, "shares": 0, "best": ("https://tt/1", 102)}
+    sun = build_report({"a": {**base, "tiktok": tt}}, date(2026, 12, 6))
+    assert "  tiktok: 3 videos this week, avg 40 views; 4 likes, 1 comments, 0 shares" in sun
+    assert "  best tiktok: https://tt/1 (102 views)" in sun
+    assert "  tiktok: unavailable" in build_report({"a": {**base, "tiktok": None}}, date(2026, 12, 6))

@@ -124,6 +124,11 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   avg watch time, likes, shares, saves) for Reels published in the last 7 days and adds an `instagram:` line plus the
   best Reel. Nothing is stored and learning ignores it. Needs `instagram_manage_insights` on the Page token (added
   2026-12-15; the token's data access lapses ~2027-03-15, then re-mint). Any failure = "instagram: unavailable".
+- **TikTok numbers** (`engine/tt_stats.py`, report only, scope `video.list` added to the sandbox app 2026-12-16):
+  on Sundays the report reads our public videos posted in the last 7 days (`/v2/video/list/`, views, likes, comments,
+  shares) and adds a `tiktok:` line plus the best video. Nothing stored, no slot matching (drafts are posted by hand,
+  so TikTok ids aren't in the ledger). **Never refreshes the token** (rotating refresh tokens; `report.yml` can't push):
+  an expired access token = "tiktok: unavailable" that week.
 - **Music** (`engine/music/synth.py`, stdlib only): the slot's seed picks one of 6 styles (lofi, trap, synthwave,
   chiptune, house, pop_pluck), then progression, key, tempo and a generated melody. Before 2026-12-15 every video
   had the same bassline and kit (only tempo/key varied) and sounded identical. New style = one function in `STYLES`.
