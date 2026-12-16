@@ -2,6 +2,7 @@
   "id": "clip_remix",
   "content": "clip",
   "weight": 0,
+  "platform_weights": {"instagram": 3},
   "source": "seed",
   "beats": [
     {"block": "app_clip", "dur": "clip", "bg": "clip", "text": "hook"},

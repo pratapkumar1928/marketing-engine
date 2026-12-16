@@ -102,6 +102,12 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   card. Any non-clip recipe with an `app_clip` beat gets a clip whose id ends `_<persona>` (roast `grandma-3` →
   `persona_grandma`/`call_grandma`), else a random one; a fixed-dur `app_clip` has no clip audio. Zero-view Shorts get no Analytics row, so `learn`
   only records them as zeros at 7 days.
+- **clip_remix is back on Instagram only (2026-12-16):** `platform_weights: {"instagram": 3}` on a weight-0 recipe. On
+  Instagram it was the best format (4 of the top 6 Reels, 118-159 views) while YouTube gave it 0-4. A platform weight
+  applies to slots that post to that platform, skips the YouTube-stats learning factor and auto-pause, and the video
+  posts only where `planner.posts_on` allows: the slot's other platforms get a `dropped` event ("format X is not
+  posted on Y"), so they aren't retried and don't count toward platform pausing. `_run_app` sets `slot.platforms` to
+  the unpaused publishable platforms before planning.
 - **riddle_countdown** (weight 1, 2026-12-16, from the 2026-12-15 trend research "which one is procrastinating?" riddle):
   hook, `line:riddle_question`, `countdown` block (3-2-1, fixed text, no copy), `line:riddle_reveal_its_you`, roast overlay,
   end card. The line keys' names are the copywriter's only brief for those beats. Compare vs roast_card after ~3 measured.

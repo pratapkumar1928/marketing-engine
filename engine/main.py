@@ -22,7 +22,7 @@ from typing import Callable
 from engine import copywriter, ingredients, learn, trend_recipes
 from engine.config import app_file, keywords, list_apps, load_app, load_config
 from engine.ledger import append, read, recent
-from engine.planner import plan_slot
+from engine.planner import plan_slot, posts_on
 from engine.recipes import load_recipes, pool
 from engine.schedule import due_slots
 from engine.types import CopyRejected, PublishError
@@ -149,6 +149,7 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
         plats = [p for p in slot.platforms if p not in paused and p in deps.publishers]
         if not plats:
             continue
+        slot.platforms = plats  # the planner sees only where this video will really go
         recipes = load_recipes(root, app)
         bad = trend_recipes.failing(events, {r["id"] for r in recipes if r.get("source") == "research"})
         recipes = [r for r in recipes if r["id"] not in bad]  # research recipes that keep failing to render
@@ -178,7 +179,11 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
             drop(f"render failed: {type(e).__name__}: {str(e).splitlines()[0][:200] if str(e) else ''}")
             continue
         caption = f"{copy.caption}\n\n{' '.join(copywriter._tag(t) for t in copy.hashtags)}"
-        for p in plats:
+        recipe = next(r for r in recipes if r["id"] == plan.recipe_id)
+        for p in [p for p in plats if not posts_on(recipe, p)]:
+            log_event(slot_id=slot.slot_id, platform=p, event="dropped", recipe=plan.recipe_id,
+                      error=f"format {plan.recipe_id} is not posted on {p}")
+        for p in [p for p in plats if posts_on(recipe, p)]:
             base = {"slot_id": slot.slot_id, "platform": p, "recipe": plan.recipe_id, "combo": plan.combo,
                     "caption": caption, "caption_text": copy.caption, "hook": copy.hook,
                     "ingredients": plan.ingredients}

@@ -417,3 +417,15 @@ def test_copywriter_gets_newest_distinct_hooks(root):
     deps.write_copy = lambda *a: seen.append(a[6]) or inner(*a)
     run(root, NOW, deps=deps, dry_run=True)
     assert seen[0][:3] == ["c", "a", "b"]
+
+
+def test_instagram_only_format_skips_other_platforms(root):
+    (root / "recipes" / "ig_only.json").write_text(json.dumps({
+        "id": "ig_only", "content": "fact", "weight": 0, "platform_weights": {"instagram": 1000}, "beats": [
+            {"block": "fact", "dur": 6, "text": "content"}, {"block": "end_card", "dur": 2}]}))
+    c = Calls()
+    run(root, NOW, deps=fake_deps(root, c), dry_run=False)
+    evs = [e for e in ledger(root) if e.get("recipe") == "ig_only"]
+    assert {(e["platform"], e["event"]) for e in evs if e["platform"]} == {
+        ("instagram", "publishing"), ("instagram", "published"), ("facebook", "dropped")}
+    assert c.published == ["instagram"]
