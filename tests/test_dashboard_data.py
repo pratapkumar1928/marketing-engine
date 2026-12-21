@@ -287,7 +287,7 @@ def test_parse_installs_forms():
 
 def test_parse_installs_rejects():
     import pytest
-    for bad in ("youtube=-1", "yt=2", "youtube=x", "", "-3", "youtube=1,youtube=2"):
+    for bad in ("youtube=-1", "yt=2", "youtube=x", "", "-3", "youtube=1,youtube=2", "facebook=1"):
         with pytest.raises(ValueError):
             dd.parse_installs(bad)
 

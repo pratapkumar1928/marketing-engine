@@ -13,7 +13,7 @@ from pathlib import Path
 from engine import learn
 from engine.copywriter import PROMPTS
 from engine.ledger import read
-from engine.recipes import load_recipes, validate_recipe
+from engine.recipes import load_recipes, pool, validate_recipe
 from engine.trends import MAPPABLE
 from engine.types import Slot
 
@@ -89,6 +89,9 @@ def propose(breakdowns: list[dict], existing: list[dict], llm, day: date) -> tup
 
 def gate(root: Path, app: dict, candidate: dict, render_check) -> str | None:
     """A real render (hyperframes check + render) must pass. -> failure reason, or None."""
+    content = candidate.get("content")
+    if content and not pool(app, content):  # load_recipes would skip it: it would hold a research place unmeasured
+        return f"app has no {content} content"
     try:
         render_check(candidate)
     except Exception as e:  # noqa: BLE001 - any failure keeps the recipe out

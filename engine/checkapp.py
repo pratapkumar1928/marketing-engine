@@ -1,12 +1,14 @@
 """Is an app folder ready? Plus a preview mode that renders N videos without touching the ledger or posting."""
+import json
 import random
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import yaml
 
 from engine.config import app_file, keywords, load_app, load_config
-from engine.recipes import _SAFE_ID, load_recipes, pool
+from engine.recipes import _SAFE_ID, load_recipes, pool, validate_recipe
 from engine.types import CopyRejected, Slot
 
 REQUIRED = ["name", "store_url", "timezone", "post_times", "platforms"]
@@ -45,11 +47,16 @@ def check_app(root: Path, name: str) -> list[str]:
             problems.append(f"platforms.{pname}: needs a {block} block with secret names")
     if len(pool(app, "fact")) < 5:
         problems.append("facts.yaml: need at least 5 facts (each with a safe id and text)")
-    bad_id = False
+    if app.get("store_url") and not parse_qs(urlparse(str(app["store_url"])).query).get("id"):
+        problems.append("app.yaml: store_url needs a Play ?id= parameter")
+    bad_id, seen = False, set()
     for x in _list(d / "copy" / "lines.yaml"):  # shown verbatim and never claim-checked: keep them short and well-formed
         if not isinstance(x, dict) or not _SAFE_ID.match(str(x.get("id", ""))):
             bad_id = True
             continue
+        if x["id"] in seen:
+            problems.append(f"copy/lines.yaml: duplicate id {x['id']}")
+        seen.add(x["id"])
         for k in ("headline", "subtitle", "persona"):  # YAML reads No / 2024 as bool / int: the renderer needs text
             if k in x and x[k] is not None and not isinstance(x[k], str):
                 problems.append(f"copy/lines.yaml: line {x['id']} {k} must be text (quote it)")
@@ -68,6 +75,13 @@ def check_app(root: Path, name: str) -> list[str]:
     style = d / "copy" / "style.md"
     if not style.is_file() or not style.read_text(encoding="utf-8").strip():
         problems.append("copy/style.md: missing or empty")
+    for f in sorted((d / "recipes").glob("*.json")) if (d / "recipes").is_dir() else []:  # load_recipes only logs these
+        try:
+            errs = validate_recipe(json.loads(f.read_text(encoding="utf-8")))
+        except (ValueError, OSError, TypeError, AttributeError) as e:
+            errs = [type(e).__name__]
+        if errs:
+            problems.append(f"recipe {f.name} skipped: {'; '.join(errs)}")
     if not load_recipes(root, app):
         problems.append("no usable recipe for this app")
     for clip in pool(app, "clip"):

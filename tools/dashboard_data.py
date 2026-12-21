@@ -231,7 +231,7 @@ def collect(root: Path, slug: str, *, http, now: datetime, installs: tuple[dict,
             "installs": inst}
 
 
-INSTALL_KEYS = ("youtube", "instagram", "tiktok", "facebook", "other")
+INSTALL_KEYS = ("youtube", "instagram", "tiktok", "other")  # the dashboard's platforms + untagged
 
 
 def parse_installs(text: str) -> dict:

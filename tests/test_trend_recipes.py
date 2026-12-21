@@ -192,3 +192,9 @@ def test_rotate_retires_failing(root):
         append(root / "state" / "demo" / "ledger.jsonl", {"ts": NOW.isoformat(), "event": "dropped", "slot_id": slot,
                                                           "recipe": "research_20261207_1", "error": "render failed: X"})
     assert tr.rotate(root, app, [], NOW)["retired"] == ["research_20261207_1"]
+
+
+def test_gate_rejects_content_the_app_lacks(root):
+    app = load_app(root, "demo")  # facts only, no copy/lines.yaml
+    assert tr.gate(root, app, {"id": "x", "content": "line"}, lambda c: None) == "app has no line content"
+    assert tr.gate(root, app, {"id": "x", "content": "fact"}, lambda c: None) is None
