@@ -1,0 +1,357 @@
+[
+ {
+  "video_id": "QsPov4MWDtA",
+  "url": "https://www.youtube.com/shorts/QsPov4MWDtA",
+  "hook_pattern": "Rapid interrupted athletic action teasing absurd physics",
+  "first_frame": "A soccer player lining up a penalty kick on a turf field",
+  "idea": "Comedic soccer clips edited with surreal visual effects where players' legs stretch into impossible rubbery arcs",
+  "payoff_at_s": 7,
+  "length_s": 12,
+  "beats": [
+   {
+    "kind": "footage",
+    "dur_s": 1.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "footage",
+    "dur_s": 0.8,
+    "text_style": "none"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 1.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "footage",
+    "dur_s": 2.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 3.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "footage",
+    "dur_s": 3.2,
+    "text_style": "none"
+   }
+  ],
+  "format": "meme_template"
+ },
+ {
+  "video_id": "q9zhx76Q3zM",
+  "url": "https://www.youtube.com/shorts/q9zhx76Q3zM",
+  "hook_pattern": "Shocking extreme parenting statement paired with contrasting visual",
+  "first_frame": "Split screen of massive food platter being eaten on top and woman speaking on podcast mic below",
+  "idea": "An expert shares an uncompromising stance on not force-feeding kids or giving them junk food, transitioning to a health ",
+  "payoff_at_s": 22.0,
+  "length_s": 32.5,
+  "beats": [
+   {
+    "kind": "split_screen",
+    "dur_s": 3.5,
+    "text_style": "bold red header with animated captions"
+   },
+   {
+    "kind": "b_roll_cut",
+    "dur_s": 2.5,
+    "text_style": "animated captions"
+   },
+   {
+    "kind": "b_roll_cut",
+    "dur_s": 6.5,
+    "text_style": "animated captions"
+   },
+   {
+    "kind": "b_roll_cut",
+    "dur_s": 9.5,
+    "text_style": "animated captions"
+   },
+   {
+    "kind": "talking_head",
+    "dur_s": 4.0,
+    "text_style": "animated captions"
+   },
+   {
+    "kind": "cta",
+    "dur_s": 6.5,
+    "text_style": "animated captions with highlighted keywords"
+   }
+  ],
+  "format": "split_screen"
+ },
+ {
+  "video_id": "LXpO-JEf73I",
+  "url": "https://www.youtube.com/shorts/LXpO-JEf73I",
+  "hook_pattern": "Visual action setup showing an everyday relatable habit",
+  "first_frame": "Young man walking into a room holding a plate of food",
+  "idea": "Pretending to care about family dinner time only because your own mobile data ran out",
+  "payoff_at_s": 26,
+  "length_s": 37,
+  "beats": [
+   {
+    "kind": "footage",
+    "dur_s": 8,
+    "text_style": "none"
+   },
+   {
+    "kind": "dialogue",
+    "dur_s": 17,
+    "text_style": "none"
+   },
+   {
+    "kind": "punchline",
+    "dur_s": 3,
+    "text_style": "none"
+   },
+   {
+    "kind": "payoff",
+    "dur_s": 9,
+    "text_style": "none"
+   }
+  ],
+  "format": "skit"
+ },
+ {
+  "video_id": "c8dL7_ntRaU",
+  "url": "https://www.youtube.com/shorts/c8dL7_ntRaU",
+  "hook_pattern": "Topic comparison / ascending stat ranking for upcoming media",
+  "first_frame": "Doctor Strange in MCU attire with overlay text estimating screen time",
+  "idea": "Ascending ranking of rumored or speculative character screen times in an upcoming blockbuster movie",
+  "payoff_at_s": 26.0,
+  "length_s": 29.5,
+  "beats": [
+   {
+    "kind": "text over footage",
+    "dur_s": 3.0,
+    "text_style": "header text with centered white stat overlay"
+   },
+   {
+    "kind": "text over footage",
+    "dur_s": 12.0,
+    "text_style": "header text with centered white stat overlay"
+   },
+   {
+    "kind": "text over footage",
+    "dur_s": 10.0,
+    "text_style": "header text with centered white stat overlay"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 4.5,
+    "text_style": "header text with centered white stat overlay"
+   }
+  ],
+  "format": "fact_list"
+ },
+ {
+  "video_id": "lAv7KogJ67g",
+  "url": "https://www.youtube.com/shorts/lAv7KogJ67g",
+  "hook_pattern": "Humorous logic inversion reframing lack of interest as discipline",
+  "first_frame": "Young woman walking into room reading a paperback book",
+  "idea": "Jokingly reframing disliking school as self-control and phone addiction as commitment.",
+  "payoff_at_s": 9.5,
+  "length_s": 12.0,
+  "beats": [
+   {
+    "kind": "setup",
+    "dur_s": 5.5,
+    "text_style": "captions"
+   },
+   {
+    "kind": "punchline_setup",
+    "dur_s": 3.8,
+    "text_style": "captions"
+   },
+   {
+    "kind": "payoff",
+    "dur_s": 2.7,
+    "text_style": "captions"
+   }
+  ],
+  "format": "lip_sync"
+ },
+ {
+  "video_id": "fRN_HbgIBPw",
+  "url": "https://www.youtube.com/shorts/fRN_HbgIBPw",
+  "hook_pattern": "relatable problem solution via curated haul listicle",
+  "first_frame": "Woman sitting on bed holding a stack of hobby items with text overlay",
+  "idea": "Tactile screen-free creative hobbies to replace evening doomscrolling.",
+  "payoff_at_s": 41.0,
+  "length_s": 47.0,
+  "beats": [
+   {
+    "kind": "hook",
+    "dur_s": 3.0,
+    "text_style": "minimal serif overlay"
+   },
+   {
+    "kind": "product_demo_1",
+    "dur_s": 7.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "product_demo_2",
+    "dur_s": 11.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "product_demo_3",
+    "dur_s": 8.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "product_demo_4",
+    "dur_s": 11.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "conclusion_cta",
+    "dur_s": 6.0,
+    "text_style": "none"
+   }
+  ],
+  "format": "haul_listicle"
+ },
+ {
+  "video_id": "wsYiXHWEDU4",
+  "url": "https://www.youtube.com/shorts/wsYiXHWEDU4",
+  "hook_pattern": "Reacting to an absurd leaked stats breakdown for an anticipated pop culture event",
+  "first_frame": "Creator talking head above a viral tweet graphic showing movie character screen times",
+  "idea": "Reacting to a viral list of characters and their shocking screen times in an upcoming blockbuster movie.",
+  "payoff_at_s": 11,
+  "length_s": 59.8,
+  "beats": [
+   {
+    "kind": "hook",
+    "dur_s": 3,
+    "text_style": "captions"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 7,
+    "text_style": "captions"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 4,
+    "text_style": "captions"
+   },
+   {
+    "kind": "montage",
+    "dur_s": 26,
+    "text_style": "captions"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 12,
+    "text_style": "captions"
+   },
+   {
+    "kind": "outro",
+    "dur_s": 7.8,
+    "text_style": "captions"
+   }
+  ],
+  "format": "split_screen"
+ },
+ {
+  "video_id": "g4Q0QWmXATg",
+  "url": "https://www.youtube.com/shorts/g4Q0QWmXATg",
+  "hook_pattern": "Relatable pet scenario + humorous emotional interpretation",
+  "first_frame": "3D animated man lying in bed holding a phone with a cat beside him",
+  "idea": "An animated scientific explanation of how cats perceive digital media and mistake phone sounds for a rival pet.",
+  "payoff_at_s": 16.0,
+  "length_s": 19.0,
+  "beats": [
+   {
+    "kind": "hook",
+    "dur_s": 3.0,
+    "text_style": "captions"
+   },
+   {
+    "kind": "explanation_visuals",
+    "dur_s": 4.0,
+    "text_style": "captions"
+   },
+   {
+    "kind": "sensory_contrast",
+    "dur_s": 4.5,
+    "text_style": "captions"
+   },
+   {
+    "kind": "conflict_buildup",
+    "dur_s": 3.5,
+    "text_style": "captions"
+   },
+   {
+    "kind": "payoff",
+    "dur_s": 4.0,
+    "text_style": "captions"
+   }
+  ],
+  "format": "animated_explainer"
+ },
+ {
+  "video_id": "o8qTvVuZMPQ",
+  "url": "https://www.youtube.com/shorts/o8qTvVuZMPQ",
+  "hook_pattern": "emotional observation text highlighting a band's creative tribute",
+  "first_frame": "BTS members singing together in a festive holiday living room set",
+  "idea": "Showcasing how BTS creatively included an absent member in their live stages using a snowman prop stand-in.",
+  "payoff_at_s": 7,
+  "length_s": 25,
+  "beats": [
+   {
+    "kind": "intro setup",
+    "dur_s": 5,
+    "text_style": "centered white paragraph"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 7,
+    "text_style": "centered white paragraph"
+   },
+   {
+    "kind": "payoff continuation",
+    "dur_s": 13,
+    "text_style": "centered white paragraph"
+   }
+  ],
+  "format": "text_over_broll"
+ },
+ {
+  "video_id": "n3Nwt08U3To",
+  "url": "https://www.youtube.com/shorts/n3Nwt08U3To",
+  "hook_pattern": "instructional clip vs absurd real-life application",
+  "first_frame": "Martial arts instructor in a white shirt against a blue background",
+  "idea": "A man humorously applies vintage martial arts drill moves to dodge his angry wife's domestic wrath.",
+  "payoff_at_s": 26.0,
+  "length_s": 32.5,
+  "beats": [
+   {
+    "kind": "demonstration",
+    "dur_s": 8.0,
+    "text_style": "embedded subtitles"
+   },
+   {
+    "kind": "escalation",
+    "dur_s": 11.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "payoff",
+    "dur_s": 10.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "outro",
+    "dur_s": 3.5,
+    "text_style": "none"
+   }
+  ],
+  "format": "comedic_sketch"
+ }
+]
