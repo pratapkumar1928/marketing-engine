@@ -1,5 +1,5 @@
 """Collect the marketing numbers for the private dashboard page into cache/dashboard_<app>.json (git-ignored).
-Usage: python tools/dashboard_data.py <app> [--installs N --installs-date YYYY-MM-DD]
+Usage: python tools/dashboard_data.py <app> [--installs N|youtube=N,instagram=N,tiktok=N,other=N --installs-date YYYY-MM-DD]
 Spec: docs/superpowers/specs/2026-12-16-dashboard-design.md. Only named number/text fields are copied; never a token."""
 import argparse
 import json
@@ -96,7 +96,7 @@ def summarize(videos: list[dict]) -> dict:
         if x["posted"]:
             daily[(x["posted"], x["platform"])] += x["views"]
         fmts[(x["format"], x["platform"])].append(x["views"])
-    platforms = {p: {"videos": len(vs), "avg_views": _avg([x["views"] for x in vs]),
+    platforms = {p: {"videos": len(vs), "views": _sum([x["views"] for x in vs]), "avg_views": _avg([x["views"] for x in vs]),
                      "likes": _sum([x["likes"] for x in vs]), "comments": _sum([x["comments"] for x in vs]),
                      "shares": _sum([x["shares"] for x in vs]), "avg_watch": _avg([x["watch"] for x in vs])}
                  for p, vs in by_p.items()}
@@ -188,7 +188,7 @@ def youtube_health(stats: list[dict], now: datetime) -> dict:
     return _health("ok", day)
 
 
-def collect(root: Path, slug: str, *, http, now: datetime, installs: tuple[int, str] | None) -> dict:
+def collect(root: Path, slug: str, *, http, now: datetime, installs: tuple[dict, str] | None) -> dict:
     root = Path(root)
     app = load_app(root, slug)
     events = [e for e in read(root / "state" / slug / "ledger.jsonl") if isinstance(e, dict)]
@@ -224,11 +224,30 @@ def collect(root: Path, slug: str, *, http, now: datetime, installs: tuple[int, 
             warnings.append(f"{NAMES[p]} login expired {h['expires']}: re-mint now")
         elif h.get("expires") and h["expires"] <= soon:
             warnings.append(f"{NAMES[p]} login expires {h['expires']}: re-mint before then")
-    inst = {"total": installs[0], "as_of": installs[1]} if installs else prev.get("installs")
+    inst = {**installs[0], "as_of": installs[1]} if installs else prev.get("installs")
     return {"generated_at": now.isoformat(timespec="minutes"), "app": slug, "app_name": app.get("name", slug),
             "sources": sources,
             "warnings": warnings, "videos": videos, **summarize(videos), "ingredients": ingredients(stats),
             "installs": inst}
+
+
+INSTALL_KEYS = ("youtube", "instagram", "tiktok", "facebook", "other")
+
+
+def parse_installs(text: str) -> dict:
+    """"31" -> {"total": 31}; "youtube=1,other=3" -> {"total": 4, "by_platform": {...}} (read from Play Console)."""
+    text = text.strip()
+    if "=" not in text:
+        if not text.isdigit():
+            raise ValueError("installs must be a whole number or platform=N pairs")
+        return {"total": int(text)}
+    by = {}
+    for part in text.split(","):
+        k, _, v = part.strip().partition("=")
+        if k not in INSTALL_KEYS or k in by or not v.isdigit():
+            raise ValueError(f"bad installs entry {part!r}: use {', '.join(INSTALL_KEYS)} = whole numbers")
+        by[k] = int(v)
+    return {"total": sum(by.values()), "by_platform": by}
 
 
 def render_page(data: dict) -> str:
@@ -246,13 +265,17 @@ def write_atomic(path: Path, text: str) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("app")
-    ap.add_argument("--installs", type=int)
+    ap.add_argument("--installs", help='total ("31") or per platform ("youtube=1,instagram=0,tiktok=0,other=3")')
     ap.add_argument("--installs-date")
     a = ap.parse_args(argv)
     if (a.installs is None) != (a.installs_date is None):
         ap.error("--installs and --installs-date go together")
+    try:
+        inst = parse_installs(a.installs) if a.installs is not None else None
+    except ValueError as e:
+        ap.error(str(e))
     data = collect(REPO_ROOT, a.app, http=requests, now=datetime.now(timezone.utc),
-                   installs=(a.installs, a.installs_date) if a.installs is not None else None)
+                   installs=(inst, a.installs_date) if inst is not None else None)
     out = REPO_ROOT / "cache" / f"dashboard_{a.app}.json"
     out.parent.mkdir(exist_ok=True)
     write_atomic(out, json.dumps(data, indent=1))

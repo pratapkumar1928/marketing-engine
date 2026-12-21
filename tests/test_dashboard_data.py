@@ -41,7 +41,7 @@ def test_summarize():
             v("youtube", "fact_card", "2026-12-13", 20, watch=40.0),
             v("tiktok", "roast_card", "2026-12-14", 100, comments=3)]
     s = dd.summarize(vids)
-    assert s["platforms"]["youtube"] == {"videos": 2, "avg_views": 30.0, "likes": 2, "comments": None, "shares": 0,
+    assert s["platforms"]["youtube"] == {"videos": 2, "views": 60, "avg_views": 30.0, "likes": 2, "comments": None, "shares": 0,
                                          "avg_watch": 50.0}
     assert s["platforms"]["tiktok"]["comments"] == 3 and s["platforms"]["tiktok"]["avg_watch"] is None
     assert {"date": "2026-12-13", "platform": "youtube", "views": 60} in s["daily"]
@@ -207,7 +207,7 @@ def test_installs_carry_over(monkeypatch, tmp_path):
     setup(monkeypatch, tmp_path, prev={"installs": {"total": 30, "as_of": "2026-12-14"}})
     out = dd.collect(tmp_path, "a", http=Http(tt_pages=[tt_page([])]), now=NOW, installs=None)
     assert out["installs"] == {"total": 30, "as_of": "2026-12-14"}
-    out = dd.collect(tmp_path, "a", http=Http(tt_pages=[tt_page([])]), now=NOW, installs=(31, "2026-12-16"))
+    out = dd.collect(tmp_path, "a", http=Http(tt_pages=[tt_page([])]), now=NOW, installs=({"total": 31}, "2026-12-16"))
     assert out["installs"] == {"total": 31, "as_of": "2026-12-16"}
 
 
@@ -277,3 +277,32 @@ def test_write_is_atomic(tmp_path):
     f = tmp_path / "x.json"
     dd.write_atomic(f, "new")
     assert f.read_text(encoding="utf-8") == "new" and list(tmp_path.iterdir()) == [f]
+
+
+def test_parse_installs_forms():
+    assert dd.parse_installs("31") == {"total": 31}
+    assert dd.parse_installs("youtube=1,instagram=0,tiktok=0,other=3") == {
+        "total": 4, "by_platform": {"youtube": 1, "instagram": 0, "tiktok": 0, "other": 3}}
+
+
+def test_parse_installs_rejects():
+    import pytest
+    for bad in ("youtube=-1", "yt=2", "youtube=x", "", "-3", "youtube=1,youtube=2"):
+        with pytest.raises(ValueError):
+            dd.parse_installs(bad)
+
+
+def test_main_bad_installs_writes_nothing(monkeypatch, tmp_path):
+    import pytest
+    monkeypatch.setattr(dd, "REPO_ROOT", tmp_path)
+    with pytest.raises(SystemExit):
+        dd.main(["a", "--installs", "yt=2", "--installs-date", "2026-12-21"])
+    assert not (tmp_path / "cache" / "dashboard_a.json").exists()
+
+
+def test_platform_installs_stored(monkeypatch, tmp_path):
+    setup(monkeypatch, tmp_path)
+    inst = dd.parse_installs("youtube=2,other=1")
+    out = dd.collect(tmp_path, "a", http=Http(tt_pages=[tt_page([])]), now=NOW, installs=(inst, "2026-12-21"))
+    assert out["installs"] == {"total": 3, "by_platform": {"youtube": 2, "other": 1}, "as_of": "2026-12-21"}
+    assert all("views" in v for v in out["platforms"].values())
