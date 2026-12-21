@@ -101,8 +101,8 @@ block_broll = _text_block("hook", 620, (132, 112, 92))
 def block_app_overlay(i, beat, t0, dur, ctx):
     c, app = ctx["content"], ctx["app"]
     partial = Path(app["dir"]) / "blocks" / "app_overlay.html"
-    if not partial.is_file():  # an app without its own overlay gets a fact-style card
-        return block_fact(i, {**beat, "bg": "dark"}, t0, dur, ctx)
+    if not partial.is_file():  # an app without its own overlay gets the default line card
+        partial = RENDERER_DIR / "app_overlay.html"
     src = re.sub(r"<!--.*?-->", "", partial.read_text(encoding="utf-8"), flags=re.S)
     headline = c.get("headline", "")
     values = {"persona": _e(c.get("persona")), "headline": _e(headline), "subtitle": _e(c.get("subtitle")),

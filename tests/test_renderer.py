@@ -19,6 +19,7 @@ FACT = {"id": "no_internet", "text": "ScrollSmack has no internet permission."}
 CLIP = {"id": "skit_couple", "file": "skit_couple.mp4", "dur": 7.93, "desc": "x", "floor": True}
 COPY = Copy(hook="it's 1am. reel #400.", texts={"hook": "it's 1am. reel #400.", "problem": "3 hours. gone."},
             caption="c", hashtags=[])
+NEWAPP = load_app(ROOT / "tests" / "fixtures", "newapp")  # no blocks/: gets the default line card
 SRCS = {"broll": "assets/broll.mp4", "music": "assets/music.wav", "clip": "assets/clip.mp4", "icon": "assets/icon.png"}
 
 
@@ -184,3 +185,44 @@ def test_real_render_each_ending(tmp_path):
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                     str(out)], capture_output=True, text=True).stdout.strip())
         assert abs(dur - sum(float(b["dur"]) for b in r["beats"])) < 0.2, (eid, dur)
+
+
+def test_default_card_shows_headline_and_subtitle():
+    h = build_html(recipe("roast_card"), COPY, {"id": "t-1", "headline": "Save first", "subtitle": "Then spend"}, NEWAPP, SRCS)
+    assert "SAVE FIRST" in h.upper() and "Then spend" in h and "{{" not in h and "None" not in h
+    assert 'id="lc-card"' in h  # the default partial, not the fact-card fallback
+
+
+def test_default_card_without_subtitle_or_persona():
+    h = build_html(recipe("roast_card"), COPY, {"id": "t-2", "headline": "Only this"}, NEWAPP, SRCS)
+    assert "Only this" in h and "None" not in h
+    assert re.search(r'id="lc-chip"></span>', h) and re.search(r'id="lc-sub"></span>', h)  # empty = hidden by :empty
+    assert "#lc-chip:empty, #lc-sub:empty { display: none; }" in h
+
+
+def test_default_card_persona_chip():
+    h = build_html(recipe("roast_card"), COPY, {"id": "c-1", "persona": "Coach", "headline": "Go"}, NEWAPP, SRCS)
+    assert '<span id="lc-chip">Coach</span>' in h
+
+
+def test_default_card_escapes():
+    line = {"id": "t-3", "headline": 'Tom & <b>"Jerry"</b>', "subtitle": "a < b"}
+    h = build_html(recipe("roast_card"), COPY, line, NEWAPP, SRCS)
+    assert htmllib.escape(line["headline"]) in h and "<b>" not in h and htmllib.escape("a < b") in h
+
+
+def test_default_card_inside_safe_box():
+    h = build_html(recipe("roast_card"), COPY, {"id": "t-1", "headline": "Save first", "subtitle": "x"}, NEWAPP, SRCS)
+    left, top, width = map(int, re.search(r'id="lc-card" class="txt" style="left:(\d+)px;top:(\d+)px;width:(\d+)px', h).groups())
+    assert left >= SAFE_BOX["left"] and top >= SAFE_BOX["top"] and left + width <= SAFE_BOX["left"] + SAFE_BOX["width"]
+
+
+@pytest.mark.slow
+def test_real_render_default_card(tmp_path):
+    srcs, files = stage_assets(broll=None, music=None, clip=None, icon=NEWAPP["dir"] / "brand/icon.png")
+    out = ROOT / "out" / "default-card" / "roast_card.mp4"
+    line = {"id": "tip-1", "headline": "Save first", "subtitle": "Then spend what is left."}
+    render(build_html(recipe("roast_card"), COPY, line, NEWAPP, srcs), files, tmp_path / "r", out, "0.8.106")
+    frame = tmp_path / "mid.png"
+    subprocess.run(["ffmpeg", "-v", "error", "-ss", "3.6", "-i", str(out), "-frames:v", "1", str(frame)], check=True)
+    assert frame.stat().st_size > 20_000  # a blank frame compresses to a few KB
