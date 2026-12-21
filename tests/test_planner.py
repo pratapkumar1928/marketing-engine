@@ -162,7 +162,7 @@ def mk_roast_app(tmp_path):
     app = mk_app(tmp_path)
     d = app["dir"]
     (d / "copy").mkdir()
-    (d / "copy" / "roasts.yaml").write_text(yaml.safe_dump(
+    (d / "copy" / "lines.yaml").write_text(yaml.safe_dump(
         [{"id": f"{p}-{i}", "persona": p, "headline": "h", "subtitle": "s"} for p in ("mom", "ex") for i in range(3)]))
     root = _P(__file__).parent.parent / "apps" / "scrollsmack" / "copy"
     for f in ("hook_types.yaml", "endings.yaml"):
@@ -170,7 +170,7 @@ def mk_roast_app(tmp_path):
     return app
 
 
-RR = {"id": "rr", "content": "roast", "weight": 1, "beats": [{"block": "fact", "dur": 6, "text": "content"}, {"block": "end_card", "dur": 1.6}]}
+RR = {"id": "rr", "content": "line", "weight": 1, "beats": [{"block": "fact", "dur": 6, "text": "content"}, {"block": "end_card", "dur": 1.6}]}
 
 
 def test_plan_carries_ingredients(tmp_path):

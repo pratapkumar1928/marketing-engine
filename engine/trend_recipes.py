@@ -23,7 +23,7 @@ _SCHEMA = json.loads((Path(__file__).parent / "recipe.schema.json").read_text())
 _BEAT = _SCHEMA["properties"]["beats"]["items"]["properties"]
 PROPOSAL_SCHEMA = {"type": "object", "properties": {"recipes": {"type": "array", "items": {
     "type": "object", "properties": {
-        "content": {"type": "string", "enum": ["roast", "fact", "clip"]},
+        "content": {"type": "string", "enum": ["line", "fact", "clip"]},
         "beats": {"type": "array", "items": {"type": "object", "properties": {
             "block": {"type": "string"}, "dur": {"type": "number"}, "bg": {"type": "string"},
             "text": {"type": "string"}, "transition": {"type": "string"}}, "required": ["block", "dur"]}}},

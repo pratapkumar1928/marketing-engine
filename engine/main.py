@@ -5,6 +5,7 @@
   python -m engine.main learn               measure 3+ day old Shorts, maybe write a lesson
   python -m engine.main research [--dry-run] weekly trend research (dry run: full pipeline, no files written)
   python -m engine.main check-app <name> [--preview N]
+  python -m engine.main links <name>         tagged Play link per enabled platform, for profile bios
 
 Safety rules (do not reorder): the `publishing` line is on disk before any network call; a stale
 `publishing` becomes `unknown` and is never re-posted; a slot is planned, dropped or posted at most once.
@@ -254,6 +255,7 @@ def main(argv=None) -> int:
     ca = sub.add_parser("check-app")
     ca.add_argument("name")
     ca.add_argument("--preview", type=int, default=0)
+    sub.add_parser("links").add_argument("name")
     a = ap.parse_args(argv)
     if a.cmd == "run":
         now = datetime.fromisoformat(a.now) if a.now else datetime.now(timezone.utc)
@@ -274,6 +276,9 @@ def main(argv=None) -> int:
     if a.cmd == "check-app":
         from engine import checkapp
         return checkapp.main(ROOT, a.name, a.preview)
+    if a.cmd == "links":
+        from engine import links
+        return links.main(ROOT, a.name)
     return 2
 
 

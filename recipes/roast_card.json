@@ -1,11 +1,10 @@
 {
-  "id": "roast_cutaway",
-  "content": "roast",
-  "weight": 1,
+  "id": "roast_card",
+  "content": "line",
+  "weight": 2,
   "source": "seed",
   "beats": [
     {"block": "hook_text", "dur": 2.2, "bg": "broll", "text": "hook"},
-    {"block": "app_clip", "dur": 1.8},
     {"block": "app_overlay", "dur": 3.4, "text": "content", "transition": "punch"},
     {"block": "end_card", "dur": 1.6}
   ]

@@ -11,7 +11,7 @@ from engine.ingredients import choose, endings, options_for, persona_of, pick, s
 ROOT = Path(__file__).parent.parent
 NOW = datetime(2026, 12, 20, tzinfo=timezone.utc)
 BEATS = [{"block": "fact", "dur": 6, "text": "content"}, {"block": "end_card", "dur": 1.6}]
-ROAST = {"id": "r", "content": "roast", "weight": 1, "beats": BEATS}
+ROAST = {"id": "r", "content": "line", "weight": 1, "beats": BEATS}
 FACT = {"id": "f", "content": "fact", "weight": 1, "beats": BEATS}
 
 
@@ -86,6 +86,15 @@ def test_persona_only_for_roast_recipes():
     app = load_app(ROOT, "scrollsmack")
     assert options_for("persona", app, FACT) == []
     assert len(options_for("persona", app, ROAST)) == 8
+
+
+def test_persona_only_when_lines_have_personas(tmp_path):
+    tips = mk_app(tmp_path / "t", {"lines.yaml": yaml.safe_dump(
+        [{"id": "tip-1", "headline": "Save first"}, {"id": "tip-2", "headline": "Then spend"}])})
+    assert options_for("persona", tips, ROAST) == []
+    named = mk_app(tmp_path / "n", {"lines.yaml": yaml.safe_dump(
+        [{"id": "grandma-1", "persona": "The Grandma", "headline": "h"}, {"id": "mom-1", "persona": "Mom", "headline": "h"}])})
+    assert options_for("persona", named, ROAST) == ["grandma", "mom"]
 
 
 def test_choose_falls_back_to_uniform_on_error(monkeypatch):

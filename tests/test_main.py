@@ -358,12 +358,12 @@ def test_cutaway_prefers_clip_matching_roast_persona(root):
     for c in clips:
         (d / "footage" / c["file"]).write_bytes(b"x")
     (d / "footage" / "clips.yaml").write_text(yaml.safe_dump(clips))
-    (d / "copy" / "roasts.yaml").write_text(yaml.safe_dump(
+    (d / "copy" / "lines.yaml").write_text(yaml.safe_dump(
         [{"id": "mom-1", "persona": "Mom", "headline": "h", "subtitle": "s"}]))
     (d / "recipes").mkdir()
     for f in (root / "recipes").glob("*.json"):
         f.unlink()
-    (d / "recipes" / "cut.json").write_text(json.dumps({"id": "cut", "content": "roast", "weight": 1, "beats": [
+    (d / "recipes" / "cut.json").write_text(json.dumps({"id": "cut", "content": "line", "weight": 1, "beats": [
         {"block": "hook_text", "dur": 2.2, "text": "hook"}, {"block": "app_clip", "dur": 1.8},
         {"block": "app_overlay", "dur": 3.4, "text": "content"}, {"block": "end_card", "dur": 1.6}]}))
     seen = []

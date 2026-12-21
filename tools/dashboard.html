@@ -114,14 +114,16 @@ $('health').innerHTML = '<span><b>Logins</b></span>' + P.filter(p => src[p]).map
 $('warnings').innerHTML = (D.warnings || []).map(w => `<p class="warn">${esc(w)}</p>`).join('');
 
 const pl = D.platforms || {};
+const by = (D.installs && D.installs.by_platform) || {};
 $('kpis').innerHTML = P.filter(p => pl[p]).map(p => {
   const k = pl[p], st = (src[p] || {}).status;
   const watch = k.avg_watch == null ? '' : p === 'youtube' ? ` · ${num(k.avg_watch)}% watched` : ` · ${k.avg_watch.toFixed(1)} s watched`;
   return `<div class="kpi${st && st !== 'ok' ? ' dim' : ''}" id="kpi-${p}"><h3><i class="dot" style="background:${col(p)}"></i>${NAME[p]}</h3>
   <div class="big">${num(k.avg_views)}</div><p>avg views · ${k.videos} videos${watch}</p>
   <p class="sub">${num(k.likes)} likes · ${k.comments == null ? 'comments n/a' : num(k.comments) + ' comments'} · ${num(k.shares)} shares</p>
+  ${by[p] != null ? `<p class="sub" id="inst-${p}">${num(by[p])} installs · ${k.views ? (by[p] / k.views * 1000).toFixed(1) : '—'} per 1,000 views</p>` : ''}
   ${st && st !== 'ok' ? `<p class="stale">as of ${esc(day(src[p].as_of))}</p>` : ''}</div>`;
-}).join('') + (D.installs ? `<div class="kpi" id="kpi-installs"><h3>Play installs</h3><div class="big">${num(D.installs.total)}</div><p>total, all time</p><p class="sub">read from Play Console ${esc(day(D.installs.as_of))}</p></div>` : '');
+}).join('') + (D.installs ? `<div class="kpi" id="kpi-installs"><h3>Play installs</h3><div class="big">${num(D.installs.total)}</div><p>${D.installs.by_platform ? 'from tagged profile links' : 'total, all time'}${by.other != null ? ` · ${num(by.other)} untagged` : ''}</p><p class="sub">read from Play Console ${esc(day(D.installs.as_of))}</p></div>` : '');
 
 // formats: one group per format, a bar per platform
 const groups = {};

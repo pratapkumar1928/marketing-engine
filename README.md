@@ -42,7 +42,7 @@ can't render yet. `python -m engine.main research --dry-run` runs it all without
 
 ## Recipes
 
-A recipe is JSON: `{id, content: roast|fact|clip, weight, beats: [...]}`. Each beat is one of
+A recipe is JSON: `{id, content: line|fact|clip, weight, beats: [...]}`. Each beat is one of
 `hook_text, text_beat, broll, app_clip, app_overlay, fact, end_card` with a `dur`, an optional
 `bg` (`broll|clip|dark`), `text` (`hook|content|line:<key>`) and `transition` (`cut|fade|slide_up|punch`).
 Gates: 7–30 s long, shows the app, ends with `end_card`. Shared recipes live in `recipes/`; an app's own

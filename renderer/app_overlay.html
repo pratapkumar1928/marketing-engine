@@ -1,0 +1,20 @@
+<!-- Default line card for apps without blocks/app_overlay.html. Same placeholder contract as ScrollSmack's partial:
+     {{persona}} {{headline}} {{subtitle}} {{headline_size}} {{t}}. Values arrive HTML-escaped; empty ones are hidden.
+     Card sits inside SAFE_BOX: x 80..950. Colors and fonts come from the app's brand via base.html.tpl. -->
+<style>
+  #lc-card { position: absolute; padding: 70px 50px 80px; background: var(--bg); border: 6px solid var(--accent); box-sizing: border-box; }
+  #lc-chip { display: inline-block; margin-bottom: 50px; padding: 12px 24px; border-radius: 10px; background: var(--accent2); color: #000; font-size: 30px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+  #lc-h { display: block; color: var(--accent2); text-transform: uppercase; }
+  #lc-sub { display: block; margin-top: 44px; font-size: 46px; line-height: 1.35; color: var(--text); }
+  #lc-chip:empty, #lc-sub:empty { display: none; }
+</style>
+<div id="lc-card" class="txt" style="left:80px;top:520px;width:870px">
+  <span id="lc-chip">{{persona}}</span>
+  <span id="lc-h" class="display" style="font-size:{{headline_size}}px">{{headline}}</span>
+  <span id="lc-sub">{{subtitle}}</span>
+</div>
+<script data-timeline>
+  tl.fromTo("#lc-card", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power4.in" }, {{t}});
+  shake("#lc-card", {{t}} + 0.16, 30);
+  tl.fromTo("#lc-sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3 }, {{t}} + 0.5);
+</script>

@@ -1,0 +1,9 @@
+# Lines the app itself says (verbatim from its strings, never generated).
+- id: tip-1
+  headline: Save first
+  subtitle: Then spend what is left.
+- id: tip-2
+  headline: Small steps count
+  subtitle: Five minutes a day adds up.
+- id: tip-3
+  headline: Check in weekly

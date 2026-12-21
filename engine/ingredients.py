@@ -80,9 +80,9 @@ def _fits(recipe: dict, ending: dict) -> bool:
 
 def options_for(name: str, app: dict, recipe: dict) -> list[str]:
     if name == "persona":
-        if recipe.get("content") != "roast":
+        if recipe.get("content") != "line":
             return []
-        return sorted({persona_of(str(i["id"])) for i in pool(app, "roast")})
+        return sorted({persona_of(str(i["id"])) for i in pool(app, "line") if i.get("persona")})
     if name == "hook_type":
         return list(hook_types(app))
     if name == "music":
