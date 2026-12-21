@@ -50,7 +50,8 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
 - **Lines are verbatim** (`copy/lines.yaml`, content kind `line`, 2026-12-21; was `roast`/`roasts.yaml`). ScrollSmack's
   are its roasts, synced from `strings.xml` by `tools/sync_roasts.py`. Other apps' lines are copied verbatim from
   their strings and approved by Pratap with `facts.yaml`. Never generated, never edited by hand, never claim-checked;
-  the renderer reads them from the content item, not from AI copy. check-app: safe `id`, `headline` ≤ 40 chars.
+  the renderer reads them from the content item, not from AI copy. check-app: safe unique `id`, text `headline` ≤ 40 chars.
+  check-app also reports app recipes the loader would skip as invalid, and a `store_url` without a Play `?id=`.
 - **Line formats are shared** (`recipes/roast_card|roast_cutaway|riddle_countdown.json`; ids kept for stats/learning
   history): any app with `copy/lines.yaml` gets them. An app without `blocks/app_overlay.html` gets
   `renderer/app_overlay.html` (brand colors; empty persona/subtitle hidden by `:empty`). The `persona` ingredient
@@ -105,7 +106,8 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   The bank (`state/<app>/hooks.json`) is third-party-derived: `copywriter.valid_trend_entry` re-validates it on read
   (no formatting, links, @handles) and it's `<copy>`-fenced in the prompt. Style guidance, never facts.
   Research recipes: only existing blocks, ≤ 2 new `line:` keys, ≤ 3 active sharing ~10% of slots, and new ones only
-  fill free places (so each lives long enough to be measured); promoted (`source: research-promoted`, weight 1) when
+  fill free places (so each lives long enough to be measured), and a proposal for content the app has none of (e.g. `line`
+  without `copy/lines.yaml`) is dropped at the gate; promoted (`source: research-promoted`, weight 1) when
   ≥ 3 measured videos score ≥ the median seed; retired to `recipes/retired/` (not loaded) when measured below it,
   older than 4 weeks, or "render failed" in 2 distinct live slots (`_run_app` skips those at once). Ids are never
   reused. Gemini gets `watch?v=` URLs (its documented YouTube input), Telegram the `/shorts/` links. Key: `YOUTUBE_RESEARCH_API_KEY`

@@ -10,8 +10,11 @@ from engine.config import load_app
 
 def install_link(app: dict, platform: str) -> str:
     url = app["store_url"]
-    if not parse_qs(urlparse(url).query).get("id"):
+    q = parse_qs(urlparse(url).query)
+    if not q.get("id"):
         raise ValueError("store_url needs a Play ?id= parameter")
+    if "referrer" in q:
+        raise ValueError("store_url already has a referrer: keep it plain")
     ref = urlencode({"utm_source": platform, "utm_medium": "profile", "utm_campaign": "marketing-engine"})
     return f"{url}&{urlencode({'referrer': ref})}"
 

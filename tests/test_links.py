@@ -36,3 +36,8 @@ def test_links_only_enabled_platforms(tmp_path, capsys):
     assert links.main(tmp_path, "a") == 0
     out = capsys.readouterr().out
     assert "youtube: " + STORE in out and "tiktok" not in out
+
+
+def test_store_url_with_referrer_rejected():
+    with pytest.raises(ValueError):
+        install_link({"store_url": STORE + "&referrer=utm_source%3Dx"}, "youtube")

@@ -123,7 +123,7 @@ $('kpis').innerHTML = P.filter(p => pl[p]).map(p => {
   <p class="sub">${num(k.likes)} likes · ${k.comments == null ? 'comments n/a' : num(k.comments) + ' comments'} · ${num(k.shares)} shares</p>
   ${by[p] != null ? `<p class="sub" id="inst-${p}">${num(by[p])} installs · ${k.views ? (by[p] / k.views * 1000).toFixed(1) : '—'} per 1,000 views</p>` : ''}
   ${st && st !== 'ok' ? `<p class="stale">as of ${esc(day(src[p].as_of))}</p>` : ''}</div>`;
-}).join('') + (D.installs ? `<div class="kpi" id="kpi-installs"><h3>Play installs</h3><div class="big">${num(D.installs.total)}</div><p>${D.installs.by_platform ? 'from tagged profile links' : 'total, all time'}${by.other != null ? ` · ${num(by.other)} untagged` : ''}</p><p class="sub">read from Play Console ${esc(day(D.installs.as_of))}</p></div>` : '');
+}).join('') + (D.installs ? `<div class="kpi" id="kpi-installs"><h3>Play installs</h3><div class="big">${num(D.installs.total)}</div><p>${D.installs.by_platform ? `${num(D.installs.total - (by.other || 0))} from tagged profile links${by.other != null ? ` · ${num(by.other)} untagged` : ''}` : 'total, all time'}</p><p class="sub">read from Play Console ${esc(day(D.installs.as_of))}</p></div>` : '');
 
 // formats: one group per format, a bar per platform
 const groups = {};

@@ -134,3 +134,21 @@ def test_lines_must_be_text(root):
     probs = check_app(root, "newapp")
     assert "copy/lines.yaml: line a-1 headline must be text (quote it)" in probs
     assert "copy/lines.yaml: line a-2 subtitle must be text (quote it)" in probs
+
+
+def test_invalid_recipe_reported(root):
+    d = root / "apps" / "newapp" / "recipes"
+    d.mkdir(exist_ok=True)
+    (d / "old.json").write_text('{"id": "old", "content": "roast", "weight": 1, "beats": []}')
+    assert any(p.startswith("recipe old.json skipped:") for p in check_app(root, "newapp"))
+
+
+def test_store_url_needs_play_id(root):
+    edit(root, lambda d: d.__setitem__("store_url", "https://example.com/app"))
+    assert "app.yaml: store_url needs a Play ?id= parameter" in check_app(root, "newapp")
+
+
+def test_duplicate_line_ids(root):
+    p = root / "apps" / "newapp" / "copy" / "lines.yaml"
+    p.write_text(yaml.safe_dump([{"id": "a-1", "headline": "x"}, {"id": "a-1", "headline": "y"}]))
+    assert "copy/lines.yaml: duplicate id a-1" in check_app(root, "newapp")
