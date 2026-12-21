@@ -2,7 +2,7 @@
 import logging
 import math
 import random
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from engine.ingredients import choose, persona_of
 from engine.recipes import pool
@@ -13,13 +13,22 @@ def _planned(events: list[dict], app: str) -> list[dict]:
     return [e for e in events if e.get("event") == "planned" and e.get("app") == app]
 
 
-def recipe_factors(stats: list[dict], min_total: int = 5, min_each: int = 3) -> dict[str, float]:
+FACTOR_WINDOW_DAYS = 14  # only recent videos steer the weights: an old hit mustn't boost a format that died since
+
+
+def recipe_factors(stats: list[dict], min_total: int = 5, min_each: int = 3,
+                   since: date | None = None) -> dict[str, float]:
     """Weight multiplier per recipe: its mean score over the overall mean, clamped to [0.5, 2.0].
+    since: only videos posted on/after that day (by slot_id) count.
     Too little data (or all zeros) -> {} so the planner behaves exactly as without analytics."""
     scored = []
     for s in stats:  # a malformed line must never stop posting: skip it
         try:
             v = float(s.get("score") or 0)
+            if s.get("views") is not None:  # loops push avg % watched past 100 (one Short: 1088%): cap it at 100
+                v = min(v, float(s["views"]))
+            if since and date.fromisoformat(str(s.get("slot_id"))[:10]) < since:
+                continue
         except (AttributeError, TypeError, ValueError):
             continue
         if math.isfinite(v) and v >= 0:
@@ -78,7 +87,7 @@ def plan_slot(slot: Slot, app: dict, recipes: list[dict], events: list[dict], rn
     choices = recipes
     if len(recipes) > 1 and history:
         choices = [r for r in recipes if r["id"] != history[-1].get("recipe")] or recipes
-    factors = recipe_factors(list(stats))
+    factors = recipe_factors(list(stats), since=(slot.at - timedelta(days=FACTOR_WINDOW_DAYS)).date())
     recipe = rng.choices(choices, weights=[_platform_weight(r, slot.platforms) or r["weight"] * factors.get(r["id"], 1.0)
                                            for r in choices])[0]
 
