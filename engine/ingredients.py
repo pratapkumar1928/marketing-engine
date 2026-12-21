@@ -17,6 +17,8 @@ from engine.recipes import pool, validate_recipe
 log = logging.getLogger(__name__)
 NAMES = ("persona", "hook_type", "music", "ending")
 WINDOW_DAYS, N0, SPREAD_FLOOR, EXPLORE = 60, 2, 0.5, 0.1
+PRIOR_MIN = 3  # another app's videos per option before its result counts
+APP_SPECIFIC = {"persona"}  # never borrowed from other apps
 ENDING_MAX_CHARS, ENDING_DUR = 42, (1.0, 3.0)
 _ID = re.compile(r"^[a-z0-9_]+$")
 _ROAST_ID = re.compile(r"^([A-Za-z0-9_]+)-\d+$")
@@ -93,9 +95,7 @@ def options_for(name: str, app: dict, recipe: dict) -> list[str]:
     return []
 
 
-def pick(name: str, options: list[str], stats: list[dict], now: datetime, rng: random.Random) -> str:
-    if rng.random() < EXPLORE:
-        return rng.choice(options)
+def _scores(name: str, options: list[str], stats: list[dict], now: datetime) -> dict[str, list[float]]:
     ys: dict[str, list[float]] = {o: [] for o in options}
     for s in stats:
         try:
@@ -106,24 +106,47 @@ def pick(name: str, options: list[str], stats: list[dict], now: datetime, rng: r
             continue  # a malformed line must never stop posting
         if v in ys:
             ys[v].append(math.log1p(stand_in(s)))
+    return ys
+
+
+def prior_offsets(name: str, options: list[str], prior: list[dict], now: datetime) -> dict[str, float]:
+    """Other apps' result per option, as its distance from their average (log scale): which option did better,
+    never how many views (apps' audiences differ in size). Options with < PRIOR_MIN videos get none."""
+    ys = {o: v for o, v in _scores(name, options, prior, now).items() if len(v) >= PRIOR_MIN}
+    if len(ys) < 2:
+        return {}
+    means = {o: sum(v) / len(v) for o, v in ys.items()}
+    avg = sum(means.values()) / len(means)
+    return {o: m - avg for o, m in means.items()}
+
+
+def pick(name: str, options: list[str], stats: list[dict], now: datetime, rng: random.Random,
+         prior: list[dict] = ()) -> str:
+    """Thompson sampling. prior = other apps' stats: shifts each option's starting guess (worth N0 videos) by how
+    it did there; this app's own videos take over as they come in."""
+    if rng.random() < EXPLORE:
+        return rng.choice(options)
+    ys = _scores(name, options, stats, now)
+    off = prior_offsets(name, options, list(prior), now) if prior and name not in APP_SPECIFIC else {}
     every = [y for vals in ys.values() for y in vals]
     m0 = sum(every) / len(every) if every else 0.0
     sd = max(SPREAD_FLOOR, statistics.pstdev(every)) if len(every) >= 2 else 1.0
 
     def draw(o):
         n = len(ys[o])
-        return rng.gauss((N0 * m0 + sum(ys[o])) / (N0 + n), sd / math.sqrt(N0 + n))
+        return rng.gauss((N0 * (m0 + off.get(o, 0.0)) + sum(ys[o])) / (N0 + n), sd / math.sqrt(N0 + n))
     return max(options, key=draw)
 
 
-def choose(app: dict, recipe: dict, stats: list[dict], now: datetime, rng: random.Random) -> dict[str, str]:
+def choose(app: dict, recipe: dict, stats: list[dict], now: datetime, rng: random.Random,
+           prior: list[dict] = ()) -> dict[str, str]:
     out = {}
     for name in NAMES:
         opts = options_for(name, app, recipe)
         if not opts:
             continue
         try:
-            out[name] = pick(name, opts, stats, now, rng)
+            out[name] = pick(name, opts, stats, now, rng, prior=prior)
         except Exception as e:  # noqa: BLE001 - learning must never block posting
             log.warning("ingredient %s: %s", name, type(e).__name__)
             out[name] = rng.choice(opts)

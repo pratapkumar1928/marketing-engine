@@ -223,3 +223,28 @@ def test_platform_weight_ignores_youtube_auto_pause(tmp_path):
     stats = ([{"ts": ts, "recipe": "ig", "post_id": f"i{n}", "views": 1, "avp": 10} for n in range(3)]
              + [{"ts": ts, "recipe": "r1", "post_id": f"r{n}", "views": 100, "avp": 50} for n in range(3)])
     assert "ig" in {plan_slot(SLOT, app, [R1, IG_ONLY], [], random.Random(s), stats=stats).recipe_id for s in range(30)}
+
+
+def test_borrowed_factors_at_half_strength(tmp_path):
+    app = mk_app(tmp_path)
+    prior = st("r1", 1000, 3) + st("r2", 0, 3)  # another app: r1 2.0x, r2 0.5x -> borrowed 1.41x / 0.71x
+    got = [plan_slot(SLOT, app, [R1, R2], [], random.Random(s), prior_stats=prior).recipe_id for s in range(600)]
+    share = got.count("r1") / 600
+    assert 0.55 < share < 0.75  # 1.41 / (1.41 + 0.71) = 0.67; full strength would be 0.8
+
+
+def test_own_factors_replace_borrowed(tmp_path):
+    app = mk_app(tmp_path)
+    own, prior = st("r2", 1000, 3) + st("r1", 0, 3), st("r1", 1000, 3) + st("r2", 0, 3)
+    got = [plan_slot(SLOT, app, [R1, R2], [], random.Random(s), stats=own, prior_stats=prior).recipe_id
+           for s in range(400)]
+    assert got.count("r2") / 400 > 0.7
+
+
+def test_dead_recipes_not_borrowed(tmp_path):
+    app = mk_app(tmp_path)
+    prior = [{"post_id": f"d{i}", "recipe": "r1", "views": 0, "score": 0, "ts": AT.isoformat(), "slot_id": "2026-12-10#0"}
+             for i in range(3)] + [{"post_id": f"a{i}", "recipe": "r2", "views": 100, "score": 0, "ts": AT.isoformat(),
+                                    "slot_id": "2026-12-10#0"} for i in range(3)]
+    got = {plan_slot(SLOT, app, [R1, R2], [], random.Random(s), prior_stats=prior).recipe_id for s in range(40)}
+    assert "r1" in got

@@ -108,7 +108,12 @@ def run(root: Path, now: datetime, *, deps: Deps, dry_run: bool | None = None) -
 
 def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda plan: None):
     """Plan, write and render one video. Raises CopyRejected or a render error. -> (video, plan, copy)."""
-    plan = plan_slot(slot, app, recipes, events, deps.rng, stats=learn.read_stats(root, app["slug"]))
+    try:
+        prior = learn.other_apps_stats(root, app["slug"])  # cross-app priors: a new app starts from others' results
+    except Exception as e:  # noqa: BLE001 - learning must never block posting
+        log.warning("other apps' stats: %s", type(e).__name__)
+        prior = []
+    plan = plan_slot(slot, app, recipes, events, deps.rng, stats=learn.read_stats(root, app["slug"]), prior_stats=prior)
     recipe = next(r for r in recipes if r["id"] == plan.recipe_id)
     on_planned(plan)
     recipe = ingredients.with_ending(recipe, ingredients.endings(app).get(plan.ingredients.get("ending", "")))

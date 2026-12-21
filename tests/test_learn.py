@@ -241,3 +241,15 @@ def test_lessons_count_videos_not_measurements(tmp_path, app):
         stat_line(tmp_path, f"p{i}", at=3)
         stat_line(tmp_path, f"p{i}", at=7)
     assert len(learn.read_stats(tmp_path, "a")) == 5
+
+
+def test_other_apps_stats_excludes_self(tmp_path):
+    import json
+    for slug, vid in (("a", "x1"), ("b", "y1"), ("c", None)):
+        (tmp_path / "apps" / slug).mkdir(parents=True)
+        if vid:
+            d = tmp_path / "state" / slug
+            d.mkdir(parents=True)
+            (d / "stats.jsonl").write_text(json.dumps({"post_id": vid, "views": 1}) + "\n")
+    assert [s["post_id"] for s in learn.other_apps_stats(tmp_path, "a")] == ["y1"]
+    assert learn.other_apps_stats(tmp_path / "nowhere", "a") == []
