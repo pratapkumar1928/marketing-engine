@@ -47,8 +47,18 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   full SHA. Only `run.yml` (ledger) and `research.yml` (research files, hook bank, research recipes) have
   `contents: write`. `research.yml` uses its own concurrency group `engine-research`: sharing `engine-run` would let
   GitHub cancel queued posting runs.
-- **Roast lines are verbatim from ScrollSmack's `strings.xml`** via `tools/sync_roasts.py` → `copy/roasts.yaml`.
-  Never generated, never edited by hand. The renderer reads them from the content item, not from AI copy.
+- **Lines are verbatim** (`copy/lines.yaml`, content kind `line`, 2026-12-21; was `roast`/`roasts.yaml`). ScrollSmack's
+  are its roasts, synced from `strings.xml` by `tools/sync_roasts.py`. Other apps' lines are copied verbatim from
+  their strings and approved by Pratap with `facts.yaml`. Never generated, never edited by hand, never claim-checked;
+  the renderer reads them from the content item, not from AI copy. check-app: safe `id`, `headline` ≤ 40 chars.
+- **Line formats are shared** (`recipes/roast_card|roast_cutaway|riddle_countdown.json`; ids kept for stats/learning
+  history): any app with `copy/lines.yaml` gets them. An app without `blocks/app_overlay.html` gets
+  `renderer/app_overlay.html` (brand colors; empty persona/subtitle hidden by `:empty`). The `persona` ingredient
+  only exists when lines have a `persona` field.
+- **Install links** (`engine/links.py`, `python -m engine.main links <app>`): one Play link per enabled platform,
+  `referrer=utm_source=<platform>&utm_medium=profile&utm_campaign=marketing-engine`, set by hand in each profile
+  (captions can't carry clickable links, so attribution is per platform). Installs are read in Play Console
+  (acquisition, filter UTM source) and typed into the dashboard; never automated (no Play key in GitHub).
 - **AI copy may only claim what `facts.yaml` says.** `copywriter.check_claims` fails closed on any malformed
   checker reply. Copy with non-Latin letters, markdown headings, `<`/`>` or banned phrases is rejected.
   **No real people's names** (publicity-rights risk): banned in `prompts/copywriter.md`, and the claim checker
@@ -120,7 +130,7 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   hook, `line:riddle_question`, `countdown` block (3-2-1, fixed text, no copy), `line:riddle_reveal_its_you`, roast overlay,
   end card. The line keys' names are the copywriter's only brief for those beats. Compare vs roast_card after ~3 measured.
 - **Per-element learning** (`engine/ingredients.py`, spec `docs/superpowers/specs/2026-12-15-per-element-learning-design.md`):
-  after the format, `plan_slot` Thompson-samples each video's `persona` (roast recipes only; the roast line then comes
+  after the format, `plan_slot` Thompson-samples each video's `persona` (line recipes with personas only; the line then comes
   from that persona), `hook_type` (`copy/hook_types.yaml`), `music` (synth styles) and `ending` (`copy/endings.yaml`,
   text ≤ 42 chars, 1–3 s, replaces the `end_card` duration). Score = `views × avp/100 + 5 × (likes+shares) + 20 × subs`,
   sampled on `log1p`; last 60 days, prior worth 2 videos, spread floor 0.5, 10% uniform picks. Any error → random pick,
@@ -153,7 +163,8 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
 ## Run
 - Tests: `.venv/Scripts/python -m pytest` (fast), `-m slow` (real HyperFrames renders, ~4 min; set
   `HYPERFRAMES_BROWSER_PATH` to system Chrome on Windows).
-- Dashboard data (private page, never committed): `python tools/dashboard_data.py <app> [--installs N --installs-date D]`
+- Dashboard data (private page, never committed): `python tools/dashboard_data.py <app> [--installs N|youtube=N,instagram=N,tiktok=N,other=N --installs-date D]`
+  (the cache carries installs between refreshes: never run it with made-up installs)
   → `cache/dashboard_<app>.json` (YouTube stats + live Instagram/TikTok, read-only, TikTok token never refreshed).
   and `cache/dashboard_<app>.html` (template `tools/dashboard.html`, data embedded). Claude uploads that HTML to the
   private claude.ai page 7c13bb83-b491-4c5d-a94e-04c5185960b8; "refresh the dashboard" = rerun + republish.
