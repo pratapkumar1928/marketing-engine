@@ -129,3 +129,40 @@ def test_non_utf8_yaml_skips_the_ingredient(tmp_path):
     (app["dir"] / "copy" / "endings.yaml").write_bytes(b"\xff\xfe\x00bad")
     (app["dir"] / "copy" / "hook_types.yaml").write_bytes(b"\xff\xfe\x00bad")
     assert endings(app) == {} and options_for("hook_type", app, FACT) == []
+
+
+def mus(value, views, n, days_ago=1):
+    return [st("music", value, views, days_ago=days_ago, post_id=f"{value}{views}{i}") for i in range(n)]
+
+
+def picks(prior=(), own=(), name="music", opts=("lofi", "trap"), n=400):
+    return [pick(name, list(opts), list(own), NOW, random.Random(s), prior=list(prior)) for s in range(n)]
+
+
+def test_prior_breaks_ties_for_a_new_app():
+    got = picks(prior=mus("lofi", 400, 5) + mus("trap", 5, 5))
+    assert got.count("lofi") / len(got) > 0.7
+
+
+def test_own_data_outweighs_prior():
+    own = mus("trap", 300, 8) + mus("lofi", 5, 8)
+    got = picks(prior=mus("lofi", 400, 5) + mus("trap", 5, 5), own=own)
+    assert got.count("trap") / len(got) > 0.7
+
+
+def test_prior_needs_3_videos_per_option():
+    assert picks(prior=mus("lofi", 400, 2) + mus("trap", 5, 2)) == picks()
+
+
+def test_prior_carries_differences_not_view_levels():
+    own = mus("lofi", 20, 3) + mus("trap", 20, 3)
+    assert picks(prior=mus("lofi", 90000, 5) + mus("trap", 90000, 5), own=own) == picks(own=own)
+
+
+def test_persona_never_borrowed():
+    app = load_app(ROOT, "scrollsmack")
+    prior = [st("persona", "grandma", 5000, post_id=f"g{i}") for i in range(10)]
+    for s in range(50):
+        a = choose(app, ROAST, [], NOW, random.Random(s))
+        b = choose(app, ROAST, [], NOW, random.Random(s), prior=prior)
+        assert a["persona"] == b["persona"]

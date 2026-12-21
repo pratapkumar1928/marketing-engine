@@ -429,3 +429,28 @@ def test_instagram_only_format_skips_other_platforms(root):
     assert {(e["platform"], e["event"]) for e in evs if e["platform"]} == {
         ("instagram", "publishing"), ("instagram", "published"), ("facebook", "dropped")}
     assert c.published == ["instagram"]
+
+
+def test_planner_gets_other_apps_stats(root, monkeypatch):
+    import json
+    from engine import main as m
+    (root / "apps" / "other").mkdir()
+    (root / "state" / "other").mkdir(parents=True)
+    (root / "state" / "other" / "stats.jsonl").write_text(json.dumps({"post_id": "o1", "recipe": "fact_card"}) + "\n")
+    seen = []
+    real = m.plan_slot
+    monkeypatch.setattr(m, "plan_slot", lambda *a, **k: seen.append(k.get("prior_stats")) or real(*a, **k))
+    monkeypatch.setattr(m, "list_apps", lambda r: ["demo"])
+    run(root, NOW, deps=fake_deps(root, Calls()))
+    assert seen and all([s["post_id"] for s in p] == ["o1"] for p in seen)
+
+
+def test_prior_read_error_never_blocks_planning(root, monkeypatch):
+    from engine import main as m
+
+    def boom(*a):
+        raise OSError("disk")
+    monkeypatch.setattr(m.learn, "other_apps_stats", boom)
+    c = Calls()
+    run(root, NOW, deps=fake_deps(root, c))
+    assert c.rendered

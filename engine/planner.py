@@ -80,19 +80,23 @@ def posts_on(recipe: dict, platform: str) -> bool:
 
 
 def plan_slot(slot: Slot, app: dict, recipes: list[dict], events: list[dict], rng: random.Random,
-              cooldown_days: int = 14, stats: list[dict] = ()) -> Plan:
+              cooldown_days: int = 14, stats: list[dict] = (), prior_stats: list[dict] = ()) -> Plan:
+    """prior_stats: other apps' YouTube stats. Their format factors apply at half strength (square root) to formats
+    this app has too little data on; their ingredient results set starting guesses. Never their dead formats."""
     history = _planned(events, app["slug"])
     dead = dead_recipes(list(stats), slot.at)  # YouTube stats: a platform weight overrides them
     recipes = [r for r in recipes if r["id"] not in dead or _platform_weight(r, slot.platforms)] or recipes
     choices = recipes
     if len(recipes) > 1 and history:
         choices = [r for r in recipes if r["id"] != history[-1].get("recipe")] or recipes
-    factors = recipe_factors(list(stats), since=(slot.at - timedelta(days=FACTOR_WINDOW_DAYS)).date())
+    recent = (slot.at - timedelta(days=FACTOR_WINDOW_DAYS)).date()
+    factors = {r: math.sqrt(f) for r, f in recipe_factors(list(prior_stats), since=recent).items()}
+    factors.update(recipe_factors(list(stats), since=recent))
     recipe = rng.choices(choices, weights=[_platform_weight(r, slot.platforms) or r["weight"] * factors.get(r["id"], 1.0)
                                            for r in choices])[0]
 
     try:
-        ingredients = choose(app, recipe, list(stats), slot.at, rng)
+        ingredients = choose(app, recipe, list(stats), slot.at, rng, prior=list(prior_stats))
     except Exception as e:  # noqa: BLE001 - learning must never block posting
         logging.getLogger(__name__).warning("ingredients: %s", type(e).__name__)
         ingredients = {}

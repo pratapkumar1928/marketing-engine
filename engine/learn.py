@@ -37,6 +37,13 @@ def read_stats(root: Path, slug: str, *, first: bool = False) -> list[dict]:
     return list(best.values())
 
 
+def other_apps_stats(root: Path, slug: str) -> list[dict]:
+    """Every other app's stats (cross-app priors for a new app's learning)."""
+    apps = Path(root) / "apps"
+    others = sorted(d.name for d in apps.iterdir() if d.is_dir() and d.name != slug) if apps.is_dir() else []
+    return [s for name in others for s in read_stats(root, name)]
+
+
 def measure(root: Path, app: dict, now: datetime, *, fetch=fetch_stats, public=None) -> list[dict]:
     slug = app["slug"]
     done = {str(s.get("post_id")): _at(s) for s in read_stats(root, slug)}  # newest stage measured

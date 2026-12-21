@@ -140,6 +140,13 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   Hook type is a prompt instruction, recorded as requested, never verified. Posting time is reported, never acted on.
   Sunday report: per-ingredient and per-time lines + weekly Play installs (`engine/installs.py`, Play's Cloud Storage
   CSV via service account; secrets `PLAY_REPORTS_BUCKET`, `PLAY_REPORTS_SA_JSON`; JWT must be RS256, Google requires it).
+- **Cross-app priors** (2026-12-21): `learn.other_apps_stats` gives the planner every *other* app's stats
+  (`plan_slot(prior_stats=)`), so a new app doesn't start from zero. Ingredients: another app's result per option
+  shifts that option's starting guess (worth `N0` = 2 videos) by its distance from that app's average on a log scale
+  (which option won, never view levels); options need ≥ 3 videos there (`PRIOR_MIN`). Personas are never borrowed
+  (`APP_SPECIFIC`), nor lessons or dead formats. Formats: other apps' factors at half strength (square root) for
+  formats this app has no factor of its own for; its own factor replaces them. With one app the prior is empty.
+  Any error reading them = no prior, never a blocked post.
 - **Instagram insights** (`engine/ig_insights.py`, report only): on Sundays the report reads live insights (views, reach,
   avg watch time, likes, shares, saves) for Reels published in the last 7 days and adds an `instagram:` line plus the
   best Reel. Nothing is stored and learning ignores it. Needs `instagram_manage_insights` on the Page token (added
