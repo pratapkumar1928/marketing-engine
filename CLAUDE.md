@@ -29,6 +29,8 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
 - **A slot is planned, dropped or posted at most once.** A dropped slot (copy rejected, render failed) is
   logged per platform so later runs don't retry it.
 - **Missed slots are skipped, never burst-posted** (`late_skip_minutes`, 120).
+- **ScrollSmack posts 3/day** (`target: 3` per platform, 2026-12-21): views per video fell as volume went 2 → 4 → 5/day
+  (~170 → ~31 → ~11 YouTube views each). One-week test; raise `target` again only if views per video recover.
 - **The repo is public.** Secrets only in GitHub Actions secrets (`ENGINE_SECRETS` = `toJSON(secrets)`).
   No secret in any log, error or exception: every client re-raises `type(e).__name__` only, `from None`.
   Tokens go in headers (`x-goog-api-key`, `Authorization: OAuth …`), never URLs, except Telegram's (path) and
