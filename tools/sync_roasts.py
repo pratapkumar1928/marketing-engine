@@ -1,7 +1,7 @@
 """Copy ScrollSmack's roast lines verbatim from the (private) app repo's strings.xml.
 
 Usage: python tools/sync_roasts.py <path/to/strings.xml>
-Writes apps/scrollsmack/copy/roasts.yaml. Re-run whenever the app's roast lines change.
+Writes apps/scrollsmack/copy/lines.yaml. Re-run whenever the app's roast lines change.
 """
 import re
 import sys
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-OUT = Path(__file__).resolve().parent.parent / "apps" / "scrollsmack" / "copy" / "roasts.yaml"
+OUT = Path(__file__).resolve().parent.parent / "apps" / "scrollsmack" / "copy" / "lines.yaml"
 
 
 def _android(s: str) -> str:

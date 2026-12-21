@@ -13,7 +13,7 @@ APP_BLOCKS = {"app_clip", "app_overlay", "fact"}
 MIN_LEN, MAX_LEN = 7.0, 30.0
 
 # content kind -> file (relative to the app dir) that must hold a non-empty list
-POOLS = {"roast": "copy/roasts.yaml", "fact": "facts.yaml", "clip": "footage/clips.yaml"}
+POOLS = {"line": "copy/lines.yaml", "fact": "facts.yaml", "clip": "footage/clips.yaml"}
 
 
 def validate_recipe(r: dict, clip_max: float = 8.0) -> list[str]:

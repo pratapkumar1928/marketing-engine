@@ -62,9 +62,10 @@ def line_keys(recipe: dict) -> list[str]:
 
 
 def describe_content(kind: str, item: dict) -> str:
-    if kind == "roast":
-        return (f"Roast line (shown verbatim, do not repeat it): persona {item.get('persona')}, "
-                f"headline \"{item.get('headline')}\", subtitle \"{item.get('subtitle')}\"")
+    if kind == "line":
+        who = f"persona {item['persona']}, " if item.get("persona") else ""
+        sub = f", subtitle \"{item['subtitle']}\"" if item.get("subtitle") else ""
+        return f"App line (shown verbatim, do not repeat it): {who}headline \"{item.get('headline')}\"{sub}"
     if kind == "clip":
         return f"Video clip: {item.get('desc', item.get('id'))}"
     return f"Fact: {item.get('text')}"

@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import pytest
 import yaml
 
-from engine.copywriter import check_claims, validate_copy, write_copy
+from engine.copywriter import check_claims, describe_content, validate_copy, write_copy
 from engine.types import Copy, CopyRejected, Plan, Slot
 
 RECIPE = {"id": "problem_app", "content": "fact", "weight": 1, "beats": [
@@ -274,3 +274,9 @@ def test_recent_hooks_shown_fenced_in_prompt(app):
     llm = FakeLLM(GOOD, OK_CLAIMS)
     write_copy(PLAN, RECIPE, app, CONTENT, llm, [], ["you tapped ignore limit again"])
     assert "<copy>you tapped ignore limit again</copy>" in llm.calls[0]
+
+
+def test_describe_line():
+    d = describe_content("line", {"id": "t-1", "headline": "H", "subtitle": "S"})
+    assert "App line" in d and '"H"' in d and '"S"' in d and "persona" not in d
+    assert "The Grandma" in describe_content("line", {"id": "g-1", "persona": "The Grandma", "headline": "H"})

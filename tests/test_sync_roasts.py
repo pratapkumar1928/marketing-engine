@@ -24,5 +24,5 @@ def test_parse_keeps_text_verbatim_and_unescapes_android():
 
 def test_committed_roasts_match_source():
     import yaml
-    committed = yaml.safe_load((Path(__file__).parent.parent / "apps/scrollsmack/copy/roasts.yaml").read_text(encoding="utf-8"))
+    committed = yaml.safe_load((Path(__file__).parent.parent / "apps/scrollsmack/copy/lines.yaml").read_text(encoding="utf-8"))
     assert committed == sync_roasts.parse(FIX.read_text(encoding="utf-8"))

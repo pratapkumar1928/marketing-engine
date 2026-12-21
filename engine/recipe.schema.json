@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "properties": {
     "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
-    "content": {"enum": ["roast", "fact", "clip"]},
+    "content": {"enum": ["line", "fact", "clip"]},
     "weight": {"type": "number", "minimum": 0},
     "platform_weights": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}},
     "source": {"type": "string"},

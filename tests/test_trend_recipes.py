@@ -140,7 +140,7 @@ def test_rotate_never_overwrites_an_existing_id(root):
     app = load_app(root, "demo")
     tr.rotate(root, app, [research(1)], NOW)
     first = (root / "apps" / "demo" / "recipes" / "research_20261207_1.json").read_text()
-    res = tr.rotate(root, app, [{**research(1), "content": "roast"}], NOW)
+    res = tr.rotate(root, app, [{**research(1), "content": "line"}], NOW)
     assert res["added"] == [] and (root / "apps" / "demo" / "recipes" / "research_20261207_1.json").read_text() == first
 
 
