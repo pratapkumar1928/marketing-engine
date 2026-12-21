@@ -49,7 +49,11 @@ def check_app(root: Path, name: str) -> list[str]:
     for x in _list(d / "copy" / "lines.yaml"):  # shown verbatim and never claim-checked: keep them short and well-formed
         if not isinstance(x, dict) or not _SAFE_ID.match(str(x.get("id", ""))):
             bad_id = True
-        elif not str(x.get("headline") or "").strip():
+            continue
+        for k in ("headline", "subtitle", "persona"):  # YAML reads No / 2024 as bool / int: the renderer needs text
+            if k in x and x[k] is not None and not isinstance(x[k], str):
+                problems.append(f"copy/lines.yaml: line {x['id']} {k} must be text (quote it)")
+        if not str(x.get("headline") or "").strip():
             problems.append(f"copy/lines.yaml: line {x['id']} needs a headline")
         elif len(str(x["headline"])) > 40:
             problems.append(f"copy/lines.yaml: line {x['id']} headline over 40 chars")

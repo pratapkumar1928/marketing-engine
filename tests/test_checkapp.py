@@ -126,3 +126,11 @@ def test_lines_need_id_and_short_headline(root):
     assert "copy/lines.yaml: every line needs a safe id" in probs
     p.unlink()
     assert not [x for x in check_app(root, "newapp") if "lines.yaml" in x]
+
+
+def test_lines_must_be_text(root):
+    p = root / "apps" / "newapp" / "copy" / "lines.yaml"
+    p.write_text("- id: a-1\n  headline: No\n- id: a-2\n  headline: ok\n  subtitle: 2024\n")
+    probs = check_app(root, "newapp")
+    assert "copy/lines.yaml: line a-1 headline must be text (quote it)" in probs
+    assert "copy/lines.yaml: line a-2 subtitle must be text (quote it)" in probs
