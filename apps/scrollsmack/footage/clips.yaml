@@ -23,3 +23,10 @@
 - {id: call_future_self, file: call_future_self.mp4, dur: 8.04, desc: "Photoreal selfie video call: your future self, forty years older, asks you to put the phone down"}
 - {id: persona_teacher, file: persona_teacher.mp4, dur: 8.04, desc: "Animated strict teacher turns from the chalkboard and calls out the viewer at home who is still scrolling"}
 - {id: plant_wilting, file: plant_wilting.mp4, dur: 8.04, desc: "Animated houseplant dramatically wilts on the windowsill, begging for water while its owner scrolls"}
+- {id: style_grandma, file: style_grandma.mp4, dur: 8.0, desc: "Claymation: a scroller on grandma's couch, grandma asks if that's the tiny television, then takes the phone away"}
+- {id: style_gym_bro, file: style_gym_bro.mp4, dur: 8.0, desc: "90s anime: a flaming gym bro bursts in and shouts that's not a rest day, then they run off into the sunset"}
+- {id: style_mom, file: style_mom.mp4, dur: 8.0, desc: "Telenovela: a dramatic mom in a green robe gasps did you eat, then serves her scrolling son a plate"}
+- {id: style_ex, file: style_ex.mp4, dur: 8.0, desc: "Film noir: a trench-coat figure in the shadows says so you do have your phone, then she stares out the rainy window"}
+- {id: style_bestie, file: style_bestie.mp4, dur: 8.0, desc: "Felt puppets: a sassy pink puppet tells her scrolling friend that's not a smile, that's a screensaver, then they dance"}
+- {id: style_court_partner, file: style_court_partner.mp4, dur: 8.0, desc: "16-bit pixel art: a teammate misses a shot and yells airball at the couch scroller, who then gets back in the game"}
+- {id: style_standard, file: style_standard.mp4, dur: 8.0, desc: "Papercraft: a scroller on the couch turns into a houseplant while a voice declares achievement vegetable, then she runs outside"}
