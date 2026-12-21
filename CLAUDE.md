@@ -112,6 +112,10 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   posts only where `planner.posts_on` allows: the slot's other platforms get a `dropped` event ("format X is not
   posted on Y"), so they aren't retried and don't count toward platform pausing. `_run_app` sets `slot.platforms` to
   the unpaused publishable platforms before planning.
+- **Style clips** (`style_<persona>`, 2026-12-21): 8 s three-shot stories cut from `scrollsmack/store/promo-styles`
+  (claymation, 90s anime, telenovela, film noir, felt puppets, pixel art, papercraft): scroll → persona says a line → payoff,
+  with audio. Clip-library entries only, no code: clip_remix (Instagram) plays them whole, and roast_cutaway's `_<persona>` match
+  shows their first 1.8 s. Re-encode new clips with `-g 24`: sparse keyframes make HyperFrames freeze frames.
 - **riddle_countdown** (weight 1, 2026-12-16, from the 2026-12-15 trend research "which one is procrastinating?" riddle):
   hook, `line:riddle_question`, `countdown` block (3-2-1, fixed text, no copy), `line:riddle_reveal_its_you`, roast overlay,
   end card. The line keys' names are the copywriter's only brief for those beats. Compare vs roast_card after ~3 measured.
