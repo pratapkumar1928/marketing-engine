@@ -114,3 +114,15 @@ def test_checkapp_needs_research_terms(root):
     p = root / "apps" / "newapp" / "copy" / "keywords.yaml"
     p.write_text(yaml.safe_dump({"broll": ["a", "b", "c"]}))
     assert "copy/keywords.yaml: need at least 2 research terms" in check_app(root, "newapp")
+
+
+def test_lines_need_id_and_short_headline(root):
+    p = root / "apps" / "newapp" / "copy" / "lines.yaml"
+    p.write_text(yaml.safe_dump([{"id": "a-1", "subtitle": "no headline"}, {"id": "a-2", "headline": "x" * 41},
+                                 {"id": "bad id!", "headline": "ok"}]))
+    probs = check_app(root, "newapp")
+    assert "copy/lines.yaml: line a-1 needs a headline" in probs
+    assert "copy/lines.yaml: line a-2 headline over 40 chars" in probs
+    assert "copy/lines.yaml: every line needs a safe id" in probs
+    p.unlink()
+    assert not [x for x in check_app(root, "newapp") if "lines.yaml" in x]

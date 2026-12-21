@@ -112,3 +112,22 @@ def test_invalid_recipe_skipped(tmp_path):
     bad["id"] = "bad"
     app = _app(tmp_path, "a", {"facts.yaml": [{"id": "f1", "text": "x"}], "recipes/bad.json": json.dumps(bad)})
     assert "bad" not in {x["id"] for x in load_recipes(tmp_path, app)}
+
+
+def test_no_recipe_uses_roast_kind():
+    files = list((ROOT / "recipes").glob("*.json")) + list((ROOT / "apps").glob("*/recipes/*.json"))
+    assert files and all(json.loads(f.read_text())["content"] != "roast" for f in files)
+    assert validate_recipe(r([{"block": "fact", "dur": 6, "text": "content"}, END], content="roast")) != []
+
+
+def test_newapp_gets_line_formats(tmp_path):
+    from engine.config import load_app
+    fix = ROOT / "tests" / "fixtures" / "apps" / "newapp"
+    shutil.copytree(fix, tmp_path / "apps" / "newapp")
+    shutil.copytree(ROOT / "recipes", tmp_path / "recipes")
+    shutil.copy(ROOT / "config.yaml", tmp_path / "config.yaml")
+    ids = {x["id"] for x in load_recipes(tmp_path, load_app(tmp_path, "newapp"))}
+    assert ids >= {"roast_card", "roast_cutaway", "riddle_countdown", "fact_card"}
+    (tmp_path / "apps" / "newapp" / "copy" / "lines.yaml").unlink()
+    ids = {x["id"] for x in load_recipes(tmp_path, load_app(tmp_path, "newapp"))}
+    assert not ids & {"roast_card", "roast_cutaway", "riddle_countdown"}

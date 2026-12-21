@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 
 from engine.config import app_file, keywords, load_app, load_config
-from engine.recipes import load_recipes, pool
+from engine.recipes import _SAFE_ID, load_recipes, pool
 from engine.types import CopyRejected, Slot
 
 REQUIRED = ["name", "store_url", "timezone", "post_times", "platforms"]
@@ -45,6 +45,16 @@ def check_app(root: Path, name: str) -> list[str]:
             problems.append(f"platforms.{pname}: needs a {block} block with secret names")
     if len(pool(app, "fact")) < 5:
         problems.append("facts.yaml: need at least 5 facts (each with a safe id and text)")
+    bad_id = False
+    for x in _list(d / "copy" / "lines.yaml"):  # shown verbatim and never claim-checked: keep them short and well-formed
+        if not isinstance(x, dict) or not _SAFE_ID.match(str(x.get("id", ""))):
+            bad_id = True
+        elif not str(x.get("headline") or "").strip():
+            problems.append(f"copy/lines.yaml: line {x['id']} needs a headline")
+        elif len(str(x["headline"])) > 40:
+            problems.append(f"copy/lines.yaml: line {x['id']} headline over 40 chars")
+    if bad_id:
+        problems.append("copy/lines.yaml: every line needs a safe id")
     if len(_list(d / "copy" / "hashtags.yaml")) < 5:
         problems.append("copy/hashtags.yaml: need at least 5 hashtags")
     if len(keywords(app, "broll")) < 3:
