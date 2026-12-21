@@ -65,8 +65,9 @@ def test_deterministic_with_seeded_rng(tmp_path):
     assert (a.recipe_id, a.content_id) == (b.recipe_id, b.content_id)
 
 
-def st(recipe, score, n):
-    return [{"post_id": f"{recipe}{score}{i}", "recipe": recipe, "score": score} for i in range(n)]
+def st(recipe, score, n, slot_id="2026-12-10#0"):
+    return [{"post_id": f"{recipe}{score}{i}", "recipe": recipe, "score": score, "slot_id": slot_id}
+            for i in range(n)]
 
 
 def test_no_bias_below_min_samples(tmp_path):
@@ -110,6 +111,27 @@ def test_malformed_stats_lines_skipped():
     junk = ["x", {"recipe": "r1", "score": "abc"}, {"recipe": "r1", "score": float("nan")},
             {"recipe": "r2", "score": float("inf")}, {"recipe": "r1", "score": [1]}]
     assert recipe_factors(junk + st("r1", 300, 3) + st("r2", 100, 3)) == {"r1": 1.5, "r2": 0.5}
+
+
+def test_factors_use_only_recent_videos(tmp_path):
+    from datetime import date
+    from engine.planner import recipe_factors
+    old = st("r1", 1000, 3, slot_id="2026-11-20#0")  # an old hit
+    recent = st("r1", 0, 3) + st("r2", 100, 3)
+    assert recipe_factors(old + recent)["r1"] > 1  # all-time: r1 still looks good
+    assert recipe_factors(old + recent, since=date(2026, 11, 26)) == {"r1": 0.5, "r2": 2.0}
+    assert recipe_factors([{"recipe": "r1", "score": 5, "slot_id": "junk"}] + recent, since=date(2026, 11, 26)) \
+        == {"r1": 0.5, "r2": 2.0}  # unparseable slot_id: skipped
+    app = mk_app(tmp_path)
+    picks = [plan_slot(SLOT, app, [R1, R2], [], random.Random(s), stats=old + recent).recipe_id for s in range(400)]
+    assert picks.count("r2") / 400 > 0.7  # plan_slot applies the 14-day window
+
+
+def test_factor_caps_watch_percent_at_100():
+    from engine.planner import recipe_factors
+    loop = [dict(r, views=38) for r in st("r1", 413, 3)]  # 38 views at 1088% watched
+    assert recipe_factors(loop + st("r2", 38, 3)) == {"r1": 1.0, "r2": 1.0}  # capped: r1 scores 38 too
+    assert recipe_factors(loop + st("r2", 38, 3)) != recipe_factors(st("r1", 413, 3) + st("r2", 38, 3))
 
 
 def stat(recipe, views, days_ago=1):

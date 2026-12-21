@@ -75,7 +75,9 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   per-format summary and "best this week", so re-measured videos don't repeat). Measured (YouTube Analytics API, scope `yt-analytics.readonly`; still missing
   at 7 days = recorded as zeros). Numbers live in `state/<app>/stats.jsonl` (union merge), **never in the ledger**.
   Score = views × avg % watched. The planner multiplies recipe weights by a factor clamped to 0.5–2.0, only once
-  there are ≥ 5 measured videos and ≥ 3 for that recipe. Every 5 measurements Gemini writes one lesson
+  there are ≥ 5 measured videos and ≥ 3 for that recipe. The factor counts only videos posted in the last 14 days
+  (`FACTOR_WINDOW_DAYS`) and caps each score at its views (avg % watched > 100 from loops: one 38-view Short scored
+  413 at 1088% and boosted roast_card 1.77x until 2026-12-21). Every 5 measurements Gemini writes one lesson
   (≤ 160 chars) to `state/<app>/lessons.jsonl`; the newest 8 go into the copywriter prompt as **style guidance,
   never facts** (the claim checker is unchanged). TikTok isn't measured (inbox drafts have no stats).
   **0-view Shorts:** Analytics omits them, so `learn` also asks the Data API (`analytics.public_views`, research key)
