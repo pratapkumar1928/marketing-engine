@@ -165,6 +165,11 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   the style is still a learned ingredient, then the least recently used track of that style plays, started so its `drop` lands on
   the video's first cut. Ledger lines carry `track`. The repo is public, so a track must be CC0 (redistribution allowed), checked
   on its own page. Style names differ from the synth's so old synth results don't steer them. ffmpeg failure = synth fallback.
+- **Reviewer** (`engine/reviewer.py`, `prompts/reviewer.md`, spec `docs/superpowers/specs/2026-12-22-video-reviewer-design.md`):
+  Gemini watches each rendered video before the `publishing` line. `config.yaml` `review.mode`: `watch` (now: verdict in the
+  ledger's `review` and the daily report, changes nothing), `act` (blocking problem = swap the b-roll and re-render once, then
+  drop the slot; `mismatch` never blocks), `off`. Switch to `act` only when Pratap says so. Fails open: an error = post anyway.
+  Previews and research renders aren't reviewed.
 - **Mix** (2026-12-22): music 0.8 (0.12 under a clip that speaks), impact sound 0.25. At 0.8 the 2 s impact was ~10x louder than
   the music and buried the beat drop.
 - **Synth music** (`engine/music/synth.py`, stdlib only, now the fallback): the slot's seed picks one of 6 styles (lofi, trap, synthwave,

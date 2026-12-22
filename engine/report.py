@@ -13,6 +13,7 @@ from engine.ingredients import NAMES, WINDOW_DAYS, stand_in, value_of
 from engine.installs import weekly_installs
 from engine.ledger import read
 from engine.planner import DEAD_WINDOW_DAYS, dead_recipes
+from engine.reviewer import text as review_text
 
 log = logging.getLogger(__name__)
 LIMIT = 4096
@@ -149,6 +150,11 @@ def build_report(per_app: dict[str, dict], day: date) -> str:
                 section.append(f"  x failed {p} {s}: {err}")
             elif kind == "dropped":
                 section.append(f"  - dropped {p} {s}: {err}")
+        seen = {e.get("slot_id"): e["review"] for e in today
+                if e.get("event") in ("publishing", "dry_run") and isinstance(e.get("review"), list)}
+        if seen:
+            section.append(f"  reviewer: {len(seen)} watched, {sum(not r for r in seen.values())} fine")
+            section += [f"  reviewer {s}: {review_text(r)}" for s, r in seen.items() if r]
         posted = Counter(e.get("platform", "?") for e in today if e.get("event") == "published")
         dry = Counter(e.get("platform", "?") for e in today if e.get("event") == "dry_run")
         for p in sorted(set(posted) | set(dry)):

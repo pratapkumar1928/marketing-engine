@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-from engine import copywriter, ingredients, learn, trend_recipes
+from engine import copywriter, ingredients, learn, reviewer, trend_recipes
 from engine.config import app_file, keywords, list_apps, load_app, load_config
 from engine.ledger import append, read, recent
 from engine.planner import plan_slot, posts_on
@@ -46,6 +46,8 @@ class Deps:
     publishers: dict[str, Callable]
     rng: random.Random
     write_copy: Callable = field(default=copywriter.write_copy)
+    review: Callable | None = None  # (video, hook) -> [{kind, note}] | None; None = reviewer off
+    review_acts: bool = False  # False = watch only: the verdict is recorded and changes nothing
     # Called after each `publishing` line is written; in CI it commits + pushes the ledger. If it raises,
     # the post is NOT made: a post the ledger can't remember would be re-posted by the next run.
     checkpoint: Callable[[], None] = field(default=lambda: None)
@@ -122,8 +124,9 @@ def pick_broll(queries: list[str], events: list[dict], fetch, out_dir: Path, rng
     return None, None
 
 
-def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda plan: None):
-    """Plan, write and render one video. Raises CopyRejected or a render error. -> (video, plan, copy)."""
+def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda plan: None, review=None):
+    """Plan, write, render and (given review) check one video. Raises CopyRejected (also when the reviewer rejects it
+    twice) or a render error. -> (video, plan, copy)."""
     try:
         prior = learn.other_apps_stats(root, app["slug"])  # cross-app priors: a new app starts from others' results
     except Exception as e:  # noqa: BLE001 - learning must never block posting
@@ -154,6 +157,18 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
         clips = [c for c in clips if str(c["id"]).endswith(who)] or clips
         clip = app_file(app, f"footage/{deps.rng.choice(clips)['file']}") if clips else None
     video = deps.render(recipe, copy, content, app, broll=broll, music=music, clip=clip, out=out)
+    plan.review = review(video, copy.hook) if review else None
+    if deps.review_acts and reviewer.blocking(plan.review):
+        first, old = plan.review, plan.broll
+        if old:  # the background is the one thing worth swapping: same copy and music, another clip
+            broll, plan.broll = pick_broll(keywords(app, "broll"), events + [{"broll": old}], deps.broll,
+                                           Path(root) / "cache" / "broll", deps.rng)
+            if plan.broll != old:
+                video = deps.render(recipe, copy, content, app, broll=broll, music=music, clip=clip, out=out)
+                plan.review = review(video, copy.hook)
+        if reviewer.blocking(plan.review):
+            raise CopyRejected(f"reviewer: {reviewer.text(reviewer.blocking(plan.review))}")
+        log.info("reviewer: background swapped (%s)", reviewer.text(first))
     return video, plan, copy
 
 
@@ -195,7 +210,7 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
 
         out = root / "out" / slug / f"{slot.slot_id.replace('#', '_')}.mp4"
         try:
-            video, plan, copy = render_slot(root, app, slot, recipes, events, deps, out, on_planned)
+            video, plan, copy = render_slot(root, app, slot, recipes, events, deps, out, on_planned, review=deps.review)
         except CopyRejected as e:
             drop(e.reason)
             continue
@@ -210,7 +225,7 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
         for p in [p for p in plats if posts_on(recipe, p)]:
             base = {"slot_id": slot.slot_id, "platform": p, "recipe": plan.recipe_id, "combo": plan.combo,
                     "caption": caption, "caption_text": copy.caption, "hook": copy.hook,
-                    "ingredients": plan.ingredients, "broll": plan.broll, "track": plan.track}
+                    "ingredients": plan.ingredients, "broll": plan.broll, "track": plan.track, "review": plan.review}
             if dry_run:
                 log_event(**base, event="dry_run", video=str(video))
                 continue
@@ -242,11 +257,16 @@ def real_deps(root: Path) -> Deps:
         html = r.build_html(recipe, copy, content, app, srcs)
         return r.render(html, files, Path(root) / "cache" / "render" / app["slug"], out, cfg["renderer"]["version"])
 
+    rcfg = cfg.get("review") or {}
+    mode = str(rcfg.get("mode"))
+    watch = llm.get_watch_file(rcfg) if mode in ("watch", "act") else None
+    review = (lambda video, hook: reviewer.review(video, hook, watch)) if watch else None
+
     from engine import gitsync
     checkpoint = (lambda: gitsync.checkpoint(root)) if os.environ.get("LEDGER_PUSH") == "1" else (lambda: None)
     return Deps(llm=llm.get(cfg["llm"]), broll=broll.get(cfg["broll"]), music=music.get(cfg["music"]),
                 render=render, publishers={p: publishers.get(p) for p in cfg["publishers"]}, rng=random.Random(),
-                checkpoint=checkpoint)
+                checkpoint=checkpoint, review=review, review_acts=mode == "act")
 
 
 def _research(dry_run: bool) -> int:
