@@ -19,6 +19,7 @@ class Plan:
     ingredients: dict[str, str] = field(default_factory=dict)  # persona / hook_type / music / ending
     broll: dict[str, str] | None = None  # {query, clip} of the stock background, so later videos avoid it
     track: str | None = None  # library music track id, rotated the same way
+    review: list[dict] | None = None  # the reviewer's [{kind, note}]; None = not reviewed
 
 
 @dataclass

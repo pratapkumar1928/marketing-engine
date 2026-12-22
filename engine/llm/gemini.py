@@ -1,5 +1,7 @@
 """Gemini via REST. The key travels in a header, never the URL; errors never echo it."""
+import base64
 import json
+from pathlib import Path
 
 import requests
 
@@ -39,3 +41,10 @@ def generate(prompt: str, schema: dict, *, model: str, http=requests) -> dict:
 def watch(url: str, prompt: str, schema: dict, *, model: str, http=requests) -> dict:
     """video_understanding slot: Gemini watches a public YouTube URL and answers in JSON."""
     return _send([{"file_data": {"file_uri": url}}, {"text": prompt}], schema, model, http, 300)
+
+
+def watch_file(path: Path, prompt: str, schema: dict, *, model: str, http=requests) -> dict:
+    """review slot: Gemini watches a local mp4, sent inline.
+    ponytail: inline requests are capped at ~20 MB and our videos are 1-3 MB; use the Files API if they outgrow it."""
+    data = base64.b64encode(Path(path).read_bytes()).decode()
+    return _send([{"inline_data": {"mime_type": "video/mp4", "data": data}}, {"text": prompt}], schema, model, http, 90)
