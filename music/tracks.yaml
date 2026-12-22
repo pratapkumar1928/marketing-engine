@@ -1,0 +1,35 @@
+# Real music for the videos: 36 s excerpts by HoliznaCC0, from Free Music Archive. Every track's own page was checked on
+# 2026-12-22: CC0 1.0 (public domain: commercial use, edits and redistribution allowed, no credit needed), instrumental,
+# "AI generated: No". The repo is public, so only add tracks whose licence allows redistribution (CC0), never "royalty free".
+# drop = seconds into the file where the beat lands; the engine starts the track so that it hits the video's first cut.
+# Loudness is levelled to about -16.5 LUFS (what the old generated tracks averaged).
+- {id: "fresh_fit", style: hiphop, drop: 5.0, title: "Fresh Fit", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/city-slacker/fresh-fit/"}
+- {id: "hooptie_with_the_windows_down", style: hiphop, drop: 5.0, title: "Hooptie With The Windows Down", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/city-slacker/hooptie-with-the-windows-down/"}
+- {id: "bus_stop", style: hiphop, drop: 5.0, title: "Bus Stop", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/city-slacker/bus-stop/"}
+- {id: "nowhere_to_be_nothing_to_do", style: hiphop, drop: 5.0, title: "Nowhere To Be, Nothing To Do", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/city-slacker/nowhere-to-be-nothing-to-do/"}
+- {id: "busking_in_the_sunlight", style: hiphop, drop: 5.0, title: "Busking In the SunLight", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/city-slacker/busking-in-the-sunlight/"}
+- {id: "final_level", style: hiphop, drop: 5.0, title: "Final Level", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/gamer-beats/final-level/"}
+- {id: "re_adusjtment", style: phonk, drop: 5.0, title: "Re Adusjtment", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/re-adusjtment/"}
+- {id: "pantheon", style: phonk, drop: 5.0, title: "Pantheon", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/pantheon/"}
+- {id: "phonk_remix", style: phonk, drop: 5.0, title: "Phonk Remix", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/phonk-remix/"}
+- {id: "phonk_ish", style: phonk, drop: 5.0, title: "Phonk ish", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/phonk-aura-farming/phonk-ish/"}
+- {id: "eat", style: funk, drop: 5.0, title: "Eat.mp3", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/bassic/eatmp3/"}
+- {id: "make_funk", style: funk, drop: 5.0, title: "Make Funk", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/bassic/make-funk/"}
+- {id: "make_love", style: funk, drop: 5.0, title: "Make Love", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/bassic/make-love/"}
+- {id: "funky_pop", style: funk, drop: 5.0, title: "Funky Pop", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/power-pop/funky-pop/"}
+- {id: "1_jazz", style: jazz, drop: 5.0, title: "1 (jazz)", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/busted-guitar-jazz/1-jazz/"}
+- {id: "3_jazz", style: jazz, drop: 5.0, title: "3 (jazz)", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/busted-guitar-jazz/3-jazz/"}
+- {id: "4_jazz", style: jazz, drop: 5.0, title: "4 (jazz)", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/busted-guitar-jazz/4-jazz/"}
+- {id: "grunge", style: rock, drop: 5.0, title: "Grunge", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/rock-montage/grunge/"}
+- {id: "americana", style: rock, drop: 4.44, title: "Americana", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/rock-montage/americana-1/"}
+- {id: "classic", style: rock, drop: 5.0, title: "Classic", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/rock-montage/classic/"}
+- {id: "happy_dance", style: pop, drop: 5.0, title: "Happy Dance", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/power-pop/happy-dance-2/"}
+- {id: "retro_synths", style: pop, drop: 5.0, title: "Retro Synths", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/power-pop/retro-synths/"}
+- {id: "50_over_the_speed_limit", style: pop, drop: 5.0, title: "50 Over The Speed Limit", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/power-pop/50-over-the-speed-limit/"}
+- {id: "retro_soundtrack", style: pop, drop: 5.0, title: "Retro Soundtrack", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/power-pop/retro-soundtrack/"}
+- {id: "halloween_lofi", style: spooky, drop: 5.0, title: "Halloween Lofi", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/beats-from-the-crypt/halloween-lofi/"}
+- {id: "strange_brew", style: spooky, drop: 5.0, title: "Strange Brew", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/beats-from-the-crypt/strange-brew/"}
+- {id: "someones_in_the_attic", style: spooky, drop: 5.0, title: "Someones In The Attic", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/beats-from-the-crypt/someones-in-the-attic/"}
+- {id: "abducted", style: spooky, drop: 5.0, title: "Abducted", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/beats-from-the-crypt/abducted/"}
+- {id: "faded_in_the_sunlight", style: chill, drop: 5.0, title: "Faded in the Sunlight", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/summer-air-lo-fi/faded-in-the-sunlight/"}
+- {id: "roof_tops", style: chill, drop: 5.0, title: "Roof Tops", licence: CC0-1.0, url: "https://freemusicarchive.org/music/holiznacc0/summer-air-lo-fi/roof-tops/"}

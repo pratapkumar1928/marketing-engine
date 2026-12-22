@@ -141,8 +141,10 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
         broll, plan.broll = pick_broll(keywords(app, "broll"), events, deps.broll, Path(root) / "cache" / "broll", deps.rng)
     seconds = sum(8.0 if b["dur"] == "clip" else float(b["dur"]) for b in recipe["beats"]) + 0.5
     music = deps.music(seconds, Path(root) / "cache" / "music" / f"{app['slug']}_{slot.slot_id.replace('#', '_')}.wav",
-                       seed=deps.rng.randrange(1 << 30),
+                       seed=deps.rng.randrange(1 << 30), recent=recent(events, "track", BROLL_MEMORY),
+                       cut=8.0 if recipe["beats"][0]["dur"] == "clip" else float(recipe["beats"][0]["dur"]),
                        **({"style": plan.ingredients["music"]} if plan.ingredients.get("music") else {}))
+    plan.track = (music.stem.partition(".")[2] or None) if music else None  # <slot>.<track id>.wav
     clip = None
     if recipe["content"] == "clip":
         clip = app_file(app, f"footage/{content['file']}")
@@ -208,7 +210,7 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
         for p in [p for p in plats if posts_on(recipe, p)]:
             base = {"slot_id": slot.slot_id, "platform": p, "recipe": plan.recipe_id, "combo": plan.combo,
                     "caption": caption, "caption_text": copy.caption, "hook": copy.hook,
-                    "ingredients": plan.ingredients, "broll": plan.broll}
+                    "ingredients": plan.ingredients, "broll": plan.broll, "track": plan.track}
             if dry_run:
                 log_event(**base, event="dry_run", video=str(video))
                 continue

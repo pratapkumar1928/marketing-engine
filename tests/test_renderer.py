@@ -141,7 +141,7 @@ def test_riddle_countdown_shows_3_2_1_then_ai_lines():
 def test_cutaway_clip_is_silent_and_keeps_music_up():
     h = build_html(recipe("roast_cutaway"), COPY, ROAST, APP, SRCS)
     assert '<video id="v1"' in h and not re.search(r'<audio[^>]+src="assets/clip.mp4"', h)
-    assert re.search(r'id="music"[^>]+data-volume="0.35"', h)
+    assert re.search(r'id="music"[^>]+data-volume="0.8"', h)
 
 
 def _with_end(ending):

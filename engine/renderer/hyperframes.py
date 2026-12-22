@@ -114,7 +114,7 @@ def block_app_overlay(i, beat, t0, dur, ctx):
     html_ = (f'      <div id="c{i}" class="clip bg-dark" data-start="{t0}" data-duration="{dur}" data-track-index="4"><div>\n'
              f'{markup}\n      </div></div>\n'
              f'      <audio id="sfx{i}" src="assets/sfx/impact.mp3" data-start="{t0}" data-duration="2.1" '
-             f'data-track-index="11" data-volume="0.8"></audio>\n')
+             f'data-track-index="11" data-volume="0.25"></audio>\n')
     return html_, js, css
 
 
@@ -199,7 +199,7 @@ def build_html(recipe: dict, copy: Copy, content: dict, app: dict, srcs: dict[st
         css.append(c)
     total = round(sum(d for _b, _t, d in tl), 3)
     if srcs.get("music"):
-        vol = 0.12 if any(b["block"] == "app_clip" and b["dur"] == "clip" for b, _t, _d in tl) else 0.35
+        vol = 0.12 if any(b["block"] == "app_clip" and b["dur"] == "clip" for b, _t, _d in tl) else 0.8
         body.append(f'      <audio id="music" src="{srcs["music"]}" data-start="0" data-duration="{total}" '
                     f'data-track-index="9" data-volume="{vol}"></audio>\n')
     brand = app.get("brand", {})
