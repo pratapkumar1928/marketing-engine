@@ -1,5 +1,6 @@
 """Pexels free stock video. Never fails a video: any problem returns None and the renderer uses a dark background."""
 import logging
+from collections.abc import Collection
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -40,7 +41,8 @@ def download(http, url: str, out: Path) -> Path:
     return out
 
 
-def fetch(query: str, out_dir: Path, *, rng, http=requests, min_dur: float = 3.0) -> Path | None:
+def fetch(query: str, out_dir: Path, *, rng, http=requests, min_dur: float = 3.0,
+          skip: Collection[str] = ()) -> Path | None:  # skip: ids of recently used clips
     try:
         key = secret("PEXELS_API_KEY")
         r = http.get(SEARCH, headers={"Authorization": key},
@@ -48,7 +50,7 @@ def fetch(query: str, out_dir: Path, *, rng, http=requests, min_dur: float = 3.0
         r.raise_for_status()
         options = []
         for v in r.json().get("videos", []):
-            f = _pick_file(v) if v.get("duration", 0) >= min_dur else None
+            f = _pick_file(v) if v.get("duration", 0) >= min_dur and str(v.get("id")) not in skip else None
             if f:
                 options.append((v, f))
         if not options:

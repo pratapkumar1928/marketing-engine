@@ -76,7 +76,7 @@ def fake_deps(root, calls, *, copy_fail=0, render_fail=False, publish=None):
         return Copy(hook="h", texts={"hook": "h", "problem": "p"}, caption=f"cap {plan.slot.slot_id}", hashtags=TAGS)
 
     pubs = publish or {"instagram": default_publish("instagram"), "facebook": default_publish("facebook")}
-    return Deps(llm=llm, broll=lambda q, d, rng: None, music=lambda s, out, seed, **kw: None, render=render,
+    return Deps(llm=llm, broll=lambda q, d, **kw: None, music=lambda s, out, seed, **kw: None, render=render,
                 publishers=pubs, rng=random.Random(1), write_copy=writer)
 
 
@@ -454,3 +454,41 @@ def test_prior_read_error_never_blocks_planning(root, monkeypatch):
     c = Calls()
     run(root, NOW, deps=fake_deps(root, c))
     assert c.rendered
+
+
+def _broll_event(i, query, clip):
+    return {"event": "published", "slot_id": f"2020-01-01#{i}", "broll": {"query": query, "clip": clip}}
+
+
+def test_pick_broll_uses_the_least_recent_search_and_skips_recent_clips(tmp_path):
+    from engine.main import pick_broll
+    calls = []
+
+    def fetch(q, d, *, rng, skip):
+        calls.append((q, skip))
+        return Path(d) / "pixabay_9_1920.mp4"
+    events = [_broll_event(0, "cat", "1"), _broll_event(1, "owl", "2"), _broll_event(1, "owl", "2"), _broll_event(2, "cat", "3")]
+    path, info = pick_broll(["cat", "owl", "sloth"], events, fetch, tmp_path, random.Random(0))
+    assert info == {"query": "sloth", "clip": "9"} and path.name == "pixabay_9_1920.mp4"
+    assert calls == [("sloth", {"1", "2", "3"})]
+    pick_broll(["cat", "owl"], events, fetch, tmp_path, random.Random(0))
+    assert calls[-1][0] == "owl"
+
+
+def test_pick_broll_tries_other_searches_then_allows_a_repeat(tmp_path):
+    from engine.main import pick_broll
+    events = [_broll_event(0, "cat", "1")]
+    only_owl = lambda q, d, *, rng, skip: Path("pixabay_5_1920.mp4") if q == "owl" else None
+    assert pick_broll(["cat", "sloth", "owl"], events, only_owl, tmp_path, random.Random(0))[1]["query"] == "owl"
+    repeat = lambda q, d, *, rng, skip: None if "1" in skip else Path("pixabay_1_1920.mp4")
+    assert pick_broll(["cat"], events, repeat, tmp_path, random.Random(0))[1]["clip"] == "1"
+    assert pick_broll(["cat"], events, lambda q, d, *, rng, skip: None, tmp_path, random.Random(0)) == (None, None)
+    assert pick_broll([], events, repeat, tmp_path, random.Random(0)) == (None, None)
+
+
+def test_post_events_record_the_broll(root):
+    deps = fake_deps(root, Calls())
+    deps.broll = lambda q, d, *, rng, skip: Path(d) / "pixabay_7_1920.mp4"
+    run(root, NOW, deps=deps, dry_run=False)
+    pub = [e for e in ledger(root) if e["event"] == "publishing"]
+    assert pub and all(e["broll"] == {"query": "phone at night", "clip": "7"} for e in pub)

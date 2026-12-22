@@ -17,6 +17,7 @@ class Plan:
     content_id: str
     combo: str
     ingredients: dict[str, str] = field(default_factory=dict)  # persona / hook_type / music / ending
+    broll: dict[str, str] | None = None  # {query, clip} of the stock background, so later videos avoid it
 
 
 @dataclass

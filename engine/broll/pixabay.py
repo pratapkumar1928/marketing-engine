@@ -5,6 +5,7 @@ Pixabay only accepts the key as a URL parameter, so it's an exception to "tokens
 logs carry the exception type only, never the message or URL.
 """
 import logging
+from collections.abc import Collection
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -24,7 +25,8 @@ def _best(hit: dict) -> dict | None:
     return max(files, key=lambda f: f["height"] * f.get("width", 0)) if files else None
 
 
-def fetch(query: str, out_dir: Path, *, rng, http=requests, min_dur: float = 3.0) -> Path | None:
+def fetch(query: str, out_dir: Path, *, rng, http=requests, min_dur: float = 3.0,
+          skip: Collection[str] = ()) -> Path | None:  # skip: ids of recently used clips
     try:
         r = http.get(SEARCH, params={"key": secret("PIXABAY_API_KEY"), "q": query, "per_page": 20,
                                      "safesearch": "true"}, timeout=30)
@@ -34,6 +36,7 @@ def fetch(query: str, out_dir: Path, *, rng, http=requests, min_dur: float = 3.0
         words = [w for w in query.lower().split() if len(w) > 2 and w not in STOP]
         scored = [(sum(w in str(h.get("tags", "")).lower() for w in words), h, f)
                   for h in r.json().get("hits", []) if h.get("duration", 0) >= min_dur and (f := _best(h))
+                  and str(h.get("id")) not in skip
                   and not any(b in str(h.get("tags", "")).lower() for b in BANNED_TAGS)]
         need = min(2, len(words))
         top = max((s for s, _, _ in scored), default=0)
