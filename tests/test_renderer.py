@@ -226,3 +226,11 @@ def test_real_render_default_card(tmp_path):
     frame = tmp_path / "mid.png"
     subprocess.run(["ffmpeg", "-v", "error", "-ss", "3.6", "-i", str(out), "-frames:v", "1", str(frame)], check=True)
     assert frame.stat().st_size > 20_000  # a blank frame compresses to a few KB
+
+
+def test_headline_shrinks_for_a_long_word():
+    # the real failure: "ACHIEVEMENT:" at 112px overflowed the 870px card, so that line could never render
+    from engine.renderer.hyperframes import headline_size
+    assert headline_size("Achievement: vegetable") == 92
+    assert [headline_size(h) for h in ("Timeout's over", "Substitute yourself", "Feeding time approaches")] == [128, 112, 92]
+    assert headline_size("Antidisestablishmentarianism") < 60 and headline_size("") == 128

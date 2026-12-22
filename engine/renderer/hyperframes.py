@@ -73,6 +73,13 @@ def _bg(i: int, beat: dict, t0: float, dur: float, ctx: dict) -> str:
     return f'      <div id="dark{i}" class="clip bg-dark" {span} data-track-index="1"></div>\n'
 
 
+def headline_size(text: str) -> int:
+    """Font px for the roast card's headline: by total length, then small enough for its longest word (can't wrap)."""
+    size = 128 if len(text) <= 14 else 112 if len(text) <= 22 else 92
+    longest = max(map(len, text.split()), default=0)
+    return min(size, 92, 1380 // longest) if longest > 10 else size
+
+
 def _text_block(cls: str, top: int, sizes) -> callable:
     def block(i, beat, t0, dur, ctx):
         text = _text_for(beat, ctx)
@@ -106,7 +113,7 @@ def block_app_overlay(i, beat, t0, dur, ctx):
     src = re.sub(r"<!--.*?-->", "", partial.read_text(encoding="utf-8"), flags=re.S)
     headline = c.get("headline", "")
     values = {"persona": _e(c.get("persona")), "headline": _e(headline), "subtitle": _e(c.get("subtitle")),
-              "headline_size": "128" if len(headline) <= 14 else "112" if len(headline) <= 22 else "92", "t": str(t0)}
+              "headline_size": str(headline_size(headline)), "t": str(t0)}
     src = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), ""), src)
     css = "\n".join(re.findall(r"<style>(.*?)</style>", src, flags=re.S))
     js = "\n".join(re.findall(r"<script data-timeline>(.*?)</script>", src, flags=re.S))
