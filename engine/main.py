@@ -32,6 +32,8 @@ log = logging.getLogger("engine")
 ROOT = Path(__file__).resolve().parent.parent
 STALE_PUBLISHING = timedelta(minutes=30)
 FINAL = {"published", "failed", "unknown"}
+BROLL_MEMORY = 400  # newest ledger lines with b-roll (up to 6 per video, so 3+ weeks) whose clips are not reused
+BROLL_TRIES = 4  # searches per video before a repeat is allowed: bounds the wait when the stock site is down
 RECENT_HOOKS = 15  # newest distinct hooks shown to the copywriter and checked for repeats
 
 
@@ -106,6 +108,20 @@ def run(root: Path, now: datetime, *, deps: Deps, dry_run: bool | None = None) -
     return written
 
 
+def pick_broll(queries: list[str], events: list[dict], fetch, out_dir: Path, rng) -> tuple[Path | None, dict | None]:
+    """A stock background unlike the recent ones: the least recently used search first, never a recent clip.
+    A repeat only when no search tried has anything new. -> (file, {query, clip}) or (None, None)."""
+    used = [b for b in recent(events, "broll", BROLL_MEMORY) if isinstance(b, dict)]
+    last = {b.get("query"): i for i, b in enumerate(used)}
+    order = sorted(rng.sample(queries, len(queries)), key=lambda q: last.get(q, -1))[:BROLL_TRIES]
+    skip = {str(b.get("clip")) for b in used}
+    for q, avoid in [(q, skip) for q in order] + [(q, set()) for q in order[:1]]:
+        path = fetch(q, out_dir, rng=rng, skip=avoid)
+        if path:
+            return path, {"query": q, "clip": path.stem.split("_")[1]}  # <provider>_<id>_<height>.mp4
+    return None, None
+
+
 def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda plan: None):
     """Plan, write and render one video. Raises CopyRejected or a render error. -> (video, plan, copy)."""
     try:
@@ -122,7 +138,7 @@ def render_slot(root, app, slot, recipes, events, deps, out, on_planned=lambda p
     copy = deps.write_copy(plan, recipe, app, content, deps.llm, recent(events, "caption_text", 200), hooks)
     broll = None
     if any(b.get("bg") == "broll" for b in recipe["beats"]):
-        broll = deps.broll(deps.rng.choice(keywords(app, "broll")), Path(root) / "cache" / "broll", rng=deps.rng)
+        broll, plan.broll = pick_broll(keywords(app, "broll"), events, deps.broll, Path(root) / "cache" / "broll", deps.rng)
     seconds = sum(8.0 if b["dur"] == "clip" else float(b["dur"]) for b in recipe["beats"]) + 0.5
     music = deps.music(seconds, Path(root) / "cache" / "music" / f"{app['slug']}_{slot.slot_id.replace('#', '_')}.wav",
                        seed=deps.rng.randrange(1 << 30),
@@ -192,7 +208,7 @@ def _run_app(root, app, now, deps, dry_run, hard, late) -> list[dict]:
         for p in [p for p in plats if posts_on(recipe, p)]:
             base = {"slot_id": slot.slot_id, "platform": p, "recipe": plan.recipe_id, "combo": plan.combo,
                     "caption": caption, "caption_text": copy.caption, "hook": copy.hook,
-                    "ingredients": plan.ingredients}
+                    "ingredients": plan.ingredients, "broll": plan.broll}
             if dry_run:
                 log_event(**base, event="dry_run", video=str(video))
                 continue

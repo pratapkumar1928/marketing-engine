@@ -1,12 +1,26 @@
 # broll: Pixabay b-roll search terms. research: YouTube Shorts trend-research search terms (weekly).
+# Different subjects on purpose: Pixabay has ~14 usable "person on phone" clips, so phone-only terms made every
+# video open on the same woman in bed (until 2026-12-22). Look at a new term's results before adding it.
 broll:
-  - person scrolling phone at night
   - scrolling phone in bed
-  - face lit by phone screen at night
-  - thumb scrolling smartphone
-  - tired person looking at phone
-  - person on phone on couch
   - hand holding smartphone scrolling
+  - goldfish bowl
+  - sleeping cat
+  - cat staring
+  - dog sleeping
+  - snail slow
+  - sloth
+  - owl night
+  - penguin walking
+  - hamster wheel
+  - hourglass sand
+  - alarm clock morning
+  - empty street night
+  - city night traffic
+  - moon clouds night
+  - rain window night
+  - washing machine spinning
+  - vintage television static
 research:
   - doomscrolling
   - screen time

@@ -42,6 +42,10 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   footage to release assets once it passes ~500 MB.
 - B-roll is **Pixabay** (Pexels paused new API keys, Nov 2026). Pixabay has few portrait clips: it prefers them,
   else takes the sharpest landscape one, which `object-fit: cover` crops to 9:16. `.env` is read only from the repo root and never on Actions.
+- **B-roll variety** (`main.pick_broll`, 2026-12-22): each post's ledger lines carry `broll: {query, clip}`. The next video uses
+  the least recently used `broll:` term and never a clip from the last ~3 weeks (`BROLL_MEMORY`); it tries 4 terms, then allows a
+  repeat. Before this, 7 near-synonym phone terms reached only 14 clips and one woman in bed was ~21% of picks. Keep the terms
+  on different subjects.
 - Workflows: `schedule` + `workflow_dispatch` only. GitHub drops most `*/30` crons, so the gridbot VM's `me-tick.timer`
   dispatches `run.yml` with `dry_run=auto` every 30 min (`deploy/vm-tick/`; token = Actions-only PAT, never Contents). **Never `pull_request_target`.** Every `uses:` is pinned to a
   full SHA. Only `run.yml` (ledger) and `research.yml` (research files, hook bank, research recipes) have

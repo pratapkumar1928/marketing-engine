@@ -95,3 +95,11 @@ def test_rejects_foreign_host(tmp_path):
 
 def test_slot():
     assert get_broll({"provider": "pixabay"}) is pixabay.fetch
+
+
+def test_skips_recent_clips_then_uses_next_best(tmp_path):
+    # the real failure: one woman-in-bed clip was the whole pool, so it came back in every fifth video
+    http = FakeHTTP({"hits": [hit(1, 10, 1080, 1920, tags="scrolling, phone, bed"), hit(2, 10, 1920, 1080, tags="phone, bed")]})
+    p = pixabay.fetch("scrolling phone in bed", tmp_path, rng=random.Random(0), http=http, skip={"1"})
+    assert p.name == "pixabay_2_1080.mp4"
+    assert pixabay.fetch("scrolling phone in bed", tmp_path, rng=random.Random(0), http=http, skip={"1", "2"}) is None
