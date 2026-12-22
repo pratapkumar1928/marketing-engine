@@ -1,5 +1,6 @@
-"""Music slot. A provider is engine/music/<name>.py exposing make_track(seconds, out, *, seed, style=None) -> Path.
-style = the planned music style (per-element learning); a provider without styles ignores it."""
+"""Music slot. A provider is engine/music/<name>.py exposing
+make_track(seconds, out, *, seed, style=None, cut=0.0, recent=()) -> Path. style = the planned music style (per-element
+learning), cut = time of the video's first cut, recent = track ids already used; a provider ignores what it can't use."""
 import importlib
 
 

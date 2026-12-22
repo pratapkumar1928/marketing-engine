@@ -161,7 +161,13 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   shares) and adds a `tiktok:` line plus the best video. Nothing stored, no slot matching (drafts are posted by hand,
   so TikTok ids aren't in the ledger). **Never refreshes the token** (rotating refresh tokens; `report.yml` can't push):
   an expired access token = "tiktok: unavailable" that week.
-- **Music** (`engine/music/synth.py`, stdlib only): the slot's seed picks one of 6 styles (lofi, trap, synthwave,
+- **Music library** (`engine/music/library.py`, `music/tracks.yaml`, 2026-12-22): real CC0 excerpts by HoliznaCC0 in 8 styles;
+  the style is still a learned ingredient, then the least recently used track of that style plays, started so its `drop` lands on
+  the video's first cut. Ledger lines carry `track`. The repo is public, so a track must be CC0 (redistribution allowed), checked
+  on its own page. Style names differ from the synth's so old synth results don't steer them. ffmpeg failure = synth fallback.
+- **Mix** (2026-12-22): music 0.8 (0.12 under a clip that speaks), impact sound 0.25. At 0.8 the 2 s impact was ~10x louder than
+  the music and buried the beat drop.
+- **Synth music** (`engine/music/synth.py`, stdlib only, now the fallback): the slot's seed picks one of 6 styles (lofi, trap, synthwave,
   chiptune, house, pop_pluck), then progression, key, tempo and a generated melody. Before 2026-12-15 every video
   had the same bassline and kit (only tempo/key varied) and sounded identical. New style = one function in `STYLES`.
 - GSAP comes from jsDelivr with an SRI hash in `renderer/base.html.tpl`; bumping GSAP means recomputing it.

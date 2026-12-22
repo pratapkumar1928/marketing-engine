@@ -383,15 +383,15 @@ def test_render_slot_passes_music_style_and_ending(root):
     inner = deps.render
 
     def music(s, out, seed, **kw):
-        seen["style"] = kw.get("style")
+        seen.update(kw)
 
     def render(recipe, *a, **k):
         seen["end"] = recipe["beats"][-1]
         return inner(recipe, *a, **k)
     deps.music, deps.render = music, render
     run(root, NOW, deps=deps, dry_run=True)
-    from engine.music.synth import STYLES
-    assert seen["style"] in STYLES
+    from engine.music.library import styles
+    assert seen["style"] in styles() and seen["cut"] > 0 and seen["recent"] == []
     assert seen["end"]["dur"] == 2.0 and seen["end"]["ending"]["text"] == "Search Demo on Google Play"
 
 

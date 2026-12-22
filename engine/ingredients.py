@@ -88,8 +88,8 @@ def options_for(name: str, app: dict, recipe: dict) -> list[str]:
     if name == "hook_type":
         return list(hook_types(app))
     if name == "music":
-        from engine.music.synth import STYLES
-        return sorted(STYLES)
+        from engine.music.library import styles
+        return styles()
     if name == "ending":  # only endings that keep this recipe inside 7-30 s (research recipes too)
         return [k for k, e in endings(app).items() if _fits(recipe, e)]
     return []

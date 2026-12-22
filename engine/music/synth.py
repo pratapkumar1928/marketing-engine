@@ -274,9 +274,10 @@ STYLES = {"lofi": _lofi, "trap": _trap, "synthwave": _synthwave, "chiptune": _ch
           "house": _house, "pop_pluck": _pop_pluck}
 
 
-def make_track(seconds: float, out: Path, *, seed: int, style: str | None = None) -> Path:
+def make_track(seconds: float, out: Path, *, seed: int, style: str | None = None, cut: float = 0.0,
+               recent: list[str] = ()) -> Path:
     rng = random.Random(seed)
-    name = style or rng.choice(sorted(STYLES))
+    name = style if style in STYLES else rng.choice(sorted(STYLES))
     m = Mix(seconds, rng)
     STYLES[name](m, rng, seconds, intro=0.2 * seconds)  # sparse intro under the hook
     buf, n = m.buf, m.n

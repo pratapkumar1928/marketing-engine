@@ -2,7 +2,7 @@
 llm: {provider: gemini, model: gemini-3.8-flash}   # same default as social-engine
 video_understanding: {provider: gemini, model: gemini-3.8-flash}   # watches YouTube URLs (trend research)
 broll: {provider: pixabay}   # pexels code kept; Pexels paused new API keys (Nov 2026)
-music: {provider: synth}
+music: {provider: library}   # real CC0 tracks in music/; synth = generated, and the fallback
 renderer: {provider: hyperframes, version: "0.8.106"}
 publishers: [youtube, tiktok, instagram]   # facebook code kept but off
 hard_cap_per_platform: 10
