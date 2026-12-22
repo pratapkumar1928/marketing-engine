@@ -92,7 +92,7 @@ def test_near_duplicate_rejected(app):
 
 
 def test_missing_line_key_rejected(app):
-    llm = FakeLLM({**GOOD, "lines": []}, {**GOOD, "lines": []})
+    llm = FakeLLM(*[{**GOOD, "lines": []}] * 3)
     with pytest.raises(CopyRejected) as e:
         write_copy(PLAN, RECIPE, app, CONTENT, llm, [])
     assert "problem" in e.value.reason
@@ -104,21 +104,21 @@ def test_unsupported_claim_triggers_one_retry_then_ok(app):
     assert len(llm.calls) == 4 and "used by 1M people" in llm.calls[2]
 
 
-def test_two_failures_raise_copy_rejected(app):
-    llm = FakeLLM(GOOD, BAD_CLAIMS, GOOD, BAD_CLAIMS)
+def test_repeated_failures_raise_copy_rejected(app):
+    llm = FakeLLM(*[GOOD, BAD_CLAIMS] * 3)
     with pytest.raises(CopyRejected):
         write_copy(PLAN, RECIPE, app, CONTENT, llm, [])
 
 
 def test_malformed_llm_json_counts_as_failure(app):
-    llm = FakeLLM(ValueError("bad json"), ValueError("bad json"))
+    llm = FakeLLM(*[ValueError("bad json")] * 3)
     with pytest.raises(CopyRejected):
         write_copy(PLAN, RECIPE, app, CONTENT, llm, [])
 
 
 def test_claim_checker_malformed_reply_fails_closed(app):
     for reply in ({}, {"claims": "none"}, {"claims": [{"text": "x", "supported": "yes"}]}, {"claims": [{"text": "x"}]}):
-        llm = FakeLLM(GOOD, reply, GOOD, reply)
+        llm = FakeLLM(*[GOOD, reply] * 3)
         with pytest.raises(CopyRejected):
             write_copy(PLAN, RECIPE, app, CONTENT, llm, [])
 
@@ -280,3 +280,15 @@ def test_describe_line():
     d = describe_content("line", {"id": "t-1", "headline": "H", "subtitle": "S"})
     assert "App line" in d and '"H"' in d and '"S"' in d and "persona" not in d
     assert "The Grandma" in describe_content("line", {"id": "g-1", "persona": "The Grandma", "headline": "H"})
+
+
+def test_third_try_saves_a_hook_that_was_too_close_twice(app):
+    # the real failure: 3 of 34 slots (2026-12-15..22) were dropped because the 2nd hook was still too close
+    old = "your thumb ran a marathon today"
+    fresh = {**GOOD, "hook": "Bedtime was two hours ago"}
+    llm = FakeLLM(GOOD, GOOD, fresh, OK_CLAIMS)
+    assert write_copy(PLAN, RECIPE, app, CONTENT, llm, [], [old]).hook == fresh["hook"]
+    llm = FakeLLM(GOOD, GOOD, GOOD, fresh, OK_CLAIMS)
+    with pytest.raises(CopyRejected, match="too close"):
+        write_copy(PLAN, RECIPE, app, CONTENT, llm, [], [old])
+    assert len(llm.calls) == 3  # still bounded

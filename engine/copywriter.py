@@ -1,4 +1,4 @@
-"""AI-written hooks/captions, gated by rule checks and an LLM claim checker. Two attempts, then CopyRejected."""
+"""AI-written hooks/captions, gated by rule checks and an LLM claim checker. Three attempts, then CopyRejected."""
 import difflib
 import json
 import random
@@ -238,7 +238,7 @@ def write_copy(plan: Plan, recipe: dict, app: dict, content: dict, llm, recent_c
     }
     template = (PROMPTS / "copywriter.md").read_text(encoding="utf-8")
     reasons: list[str] = []
-    for _attempt in range(2):
+    for _attempt in range(3):
         feedback = ("\n## Your previous attempt was rejected for these reasons, fix them:\n"
                     + "\n".join(f"- {r}" for r in reasons)) if reasons else ""
         prompt = template.format_map({**base, "feedback": feedback})

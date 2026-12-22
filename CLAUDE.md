@@ -69,7 +69,8 @@ Trend research (plan 2): `docs/superpowers/specs/2026-12-07-trend-research-desig
   **No real people's names** (publicity-rights risk): banned in `prompts/copywriter.md`, and the claim checker
   counts any real person, even in a joke, as an unsupported claim (2026-12-09 caption named David Attenborough).
 - **Hook variety:** the copywriter sees our 15 newest distinct hooks (`main.RECENT_HOOKS`, `<copy>`-fenced) and a hook
-  with `too_close` ratio >= 0.6 to any of them is rejected. Without this, an analytics lesson ("bypassing limits beats
+  with `too_close` ratio >= 0.6 to any of them is rejected. The copywriter gets 3 tries per slot (2 until 2026-12-22,
+  when 3 of 34 slots were dropped for a too-similar 2nd hook); every gate runs on each try. Without the similarity check, an analytics lesson ("bypassing limits beats
   generic") made ~14 of 18 hooks "tapping ignore limit..." (2026-12-12..15), and Instagram reach then fell to 0.
 - **Safe zone:** all burned-in text inside `SAFE_BOX` (x 80–950, y 220–1536). App overlay partials must
   respect it too (ScrollSmack's panel is 870 px wide for this reason).
