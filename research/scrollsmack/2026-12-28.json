@@ -1,0 +1,357 @@
+[
+ {
+  "video_id": "mx7-CzohYnw",
+  "url": "https://www.youtube.com/shorts/mx7-CzohYnw",
+  "hook_pattern": "Visual world-building hook introducing a dark, dystopian metaphor without words",
+  "first_frame": "Monochrome stick figures marching in unison while staring at red glowing phones",
+  "idea": "A dead battery snaps a person out of screen addiction, inspiring them to free the rest of society.",
+  "payoff_at_s": 36,
+  "length_s": 47,
+  "beats": [
+   {
+    "kind": "world-building / dystopian routine",
+    "dur_s": 10,
+    "text_style": "none"
+   },
+   {
+    "kind": "inciting incident / battery dies",
+    "dur_s": 14,
+    "text_style": "graphic icon"
+   },
+   {
+    "kind": "rebellion / helping another wake up",
+    "dur_s": 11,
+    "text_style": "none"
+   },
+   {
+    "kind": "climax / shattering the giant screen",
+    "dur_s": 8,
+    "text_style": "none"
+   },
+   {
+    "kind": "resolution / moral callout",
+    "dur_s": 4,
+    "text_style": "big centered bold"
+   }
+  ],
+  "format": "animation_narrative"
+ },
+ {
+  "video_id": "8kS02Orzhkk",
+  "url": "https://www.youtube.com/shorts/8kS02Orzhkk",
+  "hook_pattern": "Visual allegorical hook placing the viewer into an assembly line",
+  "first_frame": "Animated stick figure labeled 'YOU' standing on a dark conveyor belt",
+  "idea": "An allegorical animation about digital addiction driving society off a cliff until human connection breaks the cycle.",
+  "payoff_at_s": 24,
+  "length_s": 26,
+  "beats": [
+   {
+    "kind": "animation_intro",
+    "dur_s": 4,
+    "text_style": "comic speech bubble"
+   },
+   {
+    "kind": "conflict_escalation",
+    "dur_s": 6,
+    "text_style": "screen overlay ui"
+   },
+   {
+    "kind": "turning_point",
+    "dur_s": 6,
+    "text_style": "comic speech bubble"
+   },
+   {
+    "kind": "resolution_cascade",
+    "dur_s": 6,
+    "text_style": "none"
+   },
+   {
+    "kind": "payoff_call_to_action",
+    "dur_s": 4,
+    "text_style": "big centered bold black"
+   }
+  ],
+  "format": "narrative_animation"
+ },
+ {
+  "video_id": "IfeM7Yxox6E",
+  "url": "https://www.youtube.com/shorts/IfeM7Yxox6E",
+  "hook_pattern": "POV: [relatable mundane situation + unexpected disruption]",
+  "first_frame": "Two friends lying in bed scrolling on their phones",
+  "idea": "When a friend's phone dies during a chill session, they instantly invade the other's personal space to watch theirs.",
+  "payoff_at_s": 3.8,
+  "length_s": 6.5,
+  "beats": [
+   {
+    "kind": "setup",
+    "dur_s": 3.5,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "physical comedy payoff",
+    "dur_s": 3.0,
+    "text_style": "big centered white"
+   }
+  ],
+  "format": "pov_skit"
+ },
+ {
+  "video_id": "68rCzo_1Ej0",
+  "url": "https://www.youtube.com/shorts/68rCzo_1Ej0",
+  "hook_pattern": "Meme caption over dramatic or hyped entrance video",
+  "first_frame": "Guests seated at banquet tables watching the entrance",
+  "idea": "Using a dramatic, celebratory wedding entrance clip to meme a missing character's anticipated comeback.",
+  "payoff_at_s": 14,
+  "length_s": 30,
+  "beats": [
+   {
+    "kind": "text over footage",
+    "dur_s": 12,
+    "text_style": "bold white serif text with drop shadow top and bottom"
+   },
+   {
+    "kind": "payoff",
+    "dur_s": 14,
+    "text_style": "bold white serif text with drop shadow top and bottom"
+   },
+   {
+    "kind": "end card",
+    "dur_s": 4,
+    "text_style": "centered dark blue text"
+   }
+  ],
+  "format": "text_over_broll"
+ },
+ {
+  "video_id": "PBP5EilxWfY",
+  "url": "https://www.youtube.com/shorts/PBP5EilxWfY",
+  "hook_pattern": "absurd visual trap / metaphorical dystopian premise",
+  "first_frame": "A green monster handing out devices under a 'FREE PHONES' sign to stick figures",
+  "idea": "An animated parable showing screen addiction mindlessly leading society into ruin until someone breaks the spell.",
+  "payoff_at_s": 41.0,
+  "length_s": 45.4,
+  "beats": [
+   {
+    "kind": "hook",
+    "dur_s": 8.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "problem",
+    "dur_s": 7.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "escalation",
+    "dur_s": 10.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "confrontation",
+    "dur_s": 10.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "payoff",
+    "dur_s": 6.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "call to action",
+    "dur_s": 4.4,
+    "text_style": "big centered bold yellow text"
+   }
+  ],
+  "format": "animated_story"
+ },
+ {
+  "video_id": "ESun0OtMxB4",
+  "url": "https://www.youtube.com/shorts/ESun0OtMxB4",
+  "hook_pattern": "Viral regret hook paired with an unexpected wrapped object reveal",
+  "first_frame": "Man holding rifle-shaped wrapped gift in kitchen",
+  "idea": "Disguising soda cans as a toy rifle using tape and wrapping paper for a prank holiday gift.",
+  "payoff_at_s": 48,
+  "length_s": 52.5,
+  "beats": [
+   {
+    "kind": "hook",
+    "dur_s": 2.5,
+    "text_style": "big centered white"
+   },
+   {
+    "kind": "assembly_process",
+    "dur_s": 38.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "wrapping_process",
+    "dur_s": 7.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "reveal",
+    "dur_s": 4.5,
+    "text_style": "none"
+   }
+  ],
+  "format": "diy_tutorial"
+ },
+ {
+  "video_id": "OthVkYXbfeM",
+  "url": "https://www.youtube.com/shorts/OthVkYXbfeM",
+  "hook_pattern": "Shocking surreal visual metaphor showing danger without words",
+  "first_frame": "Massive crowd of identical boys walking toward a cliff edge staring into glowing phones",
+  "idea": "Breaking smartphone obsession helps you rediscover the beauty of the world and rescue others from blind conformism",
+  "payoff_at_s": 16.5,
+  "length_s": 26.0,
+  "beats": [
+   {
+    "kind": "hook",
+    "dur_s": 3.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "turning_point",
+    "dur_s": 4.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "discovery",
+    "dur_s": 5.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "rescue",
+    "dur_s": 6.0,
+    "text_style": "none"
+   },
+   {
+    "kind": "resolution",
+    "dur_s": 7.0,
+    "text_style": "centered white subtitles"
+   }
+  ],
+  "format": "narrative_animation"
+ },
+ {
+  "video_id": "NlN0HMU1SAI",
+  "url": "https://www.youtube.com/shorts/NlN0HMU1SAI",
+  "hook_pattern": "Absurd high-stakes visual intrusion completely ignored by oblivious characters",
+  "first_frame": "A burglar in black clothes climbing over furniture on a stage set",
+  "idea": "A burglar breaks into a home where everyone is so addicted to their phones that they make him find a phone charger.",
+  "payoff_at_s": 42.0,
+  "length_s": 59.88,
+  "beats": [
+   {
+    "kind": "setup_action",
+    "dur_s": 5.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "dialogue_confusion",
+    "dur_s": 13.5,
+    "text_style": "captions"
+   },
+   {
+    "kind": "dialogue_search",
+    "dur_s": 22.0,
+    "text_style": "captions"
+   },
+   {
+    "kind": "payoff_reveal",
+    "dur_s": 9.5,
+    "text_style": "captions"
+   },
+   {
+    "kind": "audience_reaction_and_wrapup",
+    "dur_s": 9.38,
+    "text_style": "captions"
+   }
+  ],
+  "format": "comedy_skit"
+ },
+ {
+  "video_id": "UQ4p8nyp-Qw",
+  "url": "https://www.youtube.com/shorts/UQ4p8nyp-Qw",
+  "hook_pattern": "Urgent imperative warning paired with raw visual proof",
+  "first_frame": "Tearful toddler crying looking up at camera",
+  "idea": "A parent explains the dangers of screen addiction in toddlers and shares an active viewing alternative.",
+  "payoff_at_s": 33,
+  "length_s": 46,
+  "beats": [
+   {
+    "kind": "emotional hook footage",
+    "dur_s": 2.5,
+    "text_style": "red banner with white text"
+   },
+   {
+    "kind": "talking head explanation",
+    "dur_s": 17.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "footage with meme comparison overlay",
+    "dur_s": 4,
+    "text_style": "none"
+   },
+   {
+    "kind": "talking head transition",
+    "dur_s": 2.5,
+    "text_style": "none"
+   },
+   {
+    "kind": "screen recording recommendation",
+    "dur_s": 4,
+    "text_style": "none"
+   },
+   {
+    "kind": "talking head setup",
+    "dur_s": 2,
+    "text_style": "none"
+   },
+   {
+    "kind": "payoff b-roll of active child",
+    "dur_s": 8,
+    "text_style": "none"
+   },
+   {
+    "kind": "talking head call to action",
+    "dur_s": 5.5,
+    "text_style": "none"
+   }
+  ],
+  "format": "talking_head"
+ },
+ {
+  "video_id": "mRFmd4HJFqU",
+  "url": "https://www.youtube.com/shorts/mRFmd4HJFqU",
+  "hook_pattern": "relatable problem question posed as a challenge with an immediate product reveal",
+  "first_frame": "POV from couch looking at mom tossing a gift bag",
+  "idea": "A fun, hands-on DIY kitchen gadget keeps a teenager off screens while making a treat.",
+  "payoff_at_s": 17,
+  "length_s": 23,
+  "beats": [
+   {
+    "kind": "problem setup toss",
+    "dur_s": 2,
+    "text_style": "big centered white with black outline"
+   },
+   {
+    "kind": "unboxing reveal",
+    "dur_s": 3.5,
+    "text_style": "big centered white with black outline"
+   },
+   {
+    "kind": "hands-on preparation demo",
+    "dur_s": 10.5,
+    "text_style": "centered white with black outline"
+   },
+   {
+    "kind": "satisfying payoff and CTA",
+    "dur_s": 7,
+    "text_style": "centered white with black outline"
+   }
+  ],
+  "format": "product_demo"
+ }
+]
